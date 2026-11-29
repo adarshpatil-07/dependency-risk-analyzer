@@ -1,26 +1,35 @@
 from __future__ import annotations
 
-import time
-
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-APP_START_TIME = time.monotonic()
-APP_VERSION = "0.1.0"
+from app.api.errors import register_exception_handlers
+from app.api.v1.router import v1_router
+from app.core.config import settings
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Dependency Risk Analyzer", version=APP_VERSION)
+    """Create and configure the FastAPI application."""
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
+        docs_url=f"{settings.api_v1_prefix}/docs",
+        redoc_url=f"{settings.api_v1_prefix}/redoc",
+    )
 
-    @app.get("/api/v1/health")
-    async def health() -> dict[str, str | int]:
-        return {
-            "status": "ok",
-            "version": APP_VERSION,
-            "uptime_s": int(time.monotonic() - APP_START_TIME),
-        }
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
+    register_exception_handlers(app)
+    app.include_router(v1_router)
 
     return app
 
 
 app = create_app()
-

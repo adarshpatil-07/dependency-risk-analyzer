@@ -1,0 +1,1316 @@
+{
+  "components": {
+    "schemas": {
+      "AdvisoryRecord": {
+        "description": "Normalized vulnerability advisory record.",
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "details_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details Text"
+          },
+          "earliest_fix_above_installed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Fix Above Installed"
+          },
+          "fixed_versions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fixed Versions",
+            "type": "array"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "malicious": {
+            "default": false,
+            "title": "Malicious",
+            "type": "boolean"
+          },
+          "modified": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modified"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisoryReference"
+            },
+            "title": "References",
+            "type": "array"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/AdvisorySeverity"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "required": [
+          "id",
+          "severity"
+        ],
+        "title": "AdvisoryRecord",
+        "type": "object"
+      },
+      "AdvisoryReference": {
+        "description": "External reference link attached to an advisory.",
+        "properties": {
+          "type": {
+            "minLength": 1,
+            "title": "Type",
+            "type": "string"
+          },
+          "url": {
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "url"
+        ],
+        "title": "AdvisoryReference",
+        "type": "object"
+      },
+      "AdvisorySeverity": {
+        "description": "Normalized severity metadata for a vulnerability advisory.",
+        "properties": {
+          "bucket": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "unknown"
+            ],
+            "title": "Bucket",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "vector": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vector"
+          }
+        },
+        "required": [
+          "bucket"
+        ],
+        "title": "AdvisorySeverity",
+        "type": "object"
+      },
+      "AnalysisAcceptedResponse": {
+        "description": "Response returned when an analysis submission is accepted.",
+        "properties": {
+          "analysis_id": {
+            "minLength": 1,
+            "title": "Analysis Id",
+            "type": "string"
+          },
+          "reused": {
+            "default": false,
+            "title": "Reused",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "partial",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "analysis_id",
+          "status"
+        ],
+        "title": "AnalysisAcceptedResponse",
+        "type": "object"
+      },
+      "AnalysisAdvisorySummary": {
+        "description": "Aggregated advisory counts for the analyzed dependency graph.",
+        "properties": {
+          "by_bucket": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "unknown"
+              ]
+            },
+            "title": "By Bucket",
+            "type": "object"
+          },
+          "malicious": {
+            "minimum": 0.0,
+            "title": "Malicious",
+            "type": "integer"
+          },
+          "packages_affected": {
+            "minimum": 0.0,
+            "title": "Packages Affected",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "packages_affected",
+          "total",
+          "by_bucket",
+          "malicious"
+        ],
+        "title": "AnalysisAdvisorySummary",
+        "type": "object"
+      },
+      "AnalysisCounts": {
+        "description": "Node and dependency counts broken down by scope and source.",
+        "properties": {
+          "by_scope": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "prod",
+                "optional",
+                "dev"
+              ]
+            },
+            "title": "By Scope",
+            "type": "object"
+          },
+          "by_source": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "registry",
+                "registry_other",
+                "git",
+                "tarball",
+                "file",
+                "link",
+                "alias",
+                "unknown"
+              ]
+            },
+            "title": "By Source",
+            "type": "object"
+          },
+          "direct": {
+            "minimum": 0.0,
+            "title": "Direct",
+            "type": "integer"
+          },
+          "nodes": {
+            "minimum": 0.0,
+            "title": "Nodes",
+            "type": "integer"
+          },
+          "transitive": {
+            "minimum": 0.0,
+            "title": "Transitive",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nodes",
+          "direct",
+          "transitive",
+          "by_scope",
+          "by_source"
+        ],
+        "title": "AnalysisCounts",
+        "type": "object"
+      },
+      "AnalysisDepthMetrics": {
+        "description": "Depth metrics computed from the dependency graph.",
+        "properties": {
+          "longest_chain": {
+            "minimum": 0.0,
+            "title": "Longest Chain",
+            "type": "integer"
+          },
+          "max": {
+            "minimum": 0.0,
+            "title": "Max",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max",
+          "longest_chain"
+        ],
+        "title": "AnalysisDepthMetrics",
+        "type": "object"
+      },
+      "AnalysisProgress": {
+        "description": "Progress counter for an in-flight analysis.",
+        "properties": {
+          "done": {
+            "minimum": 0.0,
+            "title": "Done",
+            "type": "integer"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "total"
+        ],
+        "title": "AnalysisProgress",
+        "type": "object"
+      },
+      "AnalysisQualitySummary": {
+        "description": "Data-quality and completeness indicators for the analysis.",
+        "properties": {
+          "limits_hit": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limits Hit",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "osv_unchecked": {
+            "minimum": 0.0,
+            "title": "Osv Unchecked",
+            "type": "integer"
+          },
+          "partial": {
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "partial",
+          "truncated",
+          "limits_hit",
+          "osv_unchecked",
+          "notes"
+        ],
+        "title": "AnalysisQualitySummary",
+        "type": "object"
+      },
+      "AnalysisReportResponse": {
+        "description": "Full structured analysis report contract.",
+        "properties": {
+          "advisories": {
+            "items": {
+              "$ref": "#/components/schemas/AdvisoryRecord"
+            },
+            "title": "Advisories",
+            "type": "array"
+          },
+          "analysis_id": {
+            "minLength": 1,
+            "title": "Analysis Id",
+            "type": "string"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/ReportEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingRecord"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/ReportNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AnalysisSummary"
+          }
+        },
+        "required": [
+          "analysis_id",
+          "summary",
+          "nodes",
+          "edges",
+          "advisories",
+          "findings"
+        ],
+        "title": "AnalysisReportResponse",
+        "type": "object"
+      },
+      "AnalysisStatusResponse": {
+        "description": "Status and optional summary for a submitted analysis job.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ErrorDetail"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "enum": [
+                  "parsing",
+                  "resolving",
+                  "advisories",
+                  "enriching",
+                  "analyzing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "partial",
+              "failed",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalysisSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "AnalysisStatusResponse",
+        "type": "object"
+      },
+      "AnalysisStructuralSummary": {
+        "description": "Summary of structural observations in the dependency graph.",
+        "properties": {
+          "cycles": {
+            "minimum": 0.0,
+            "title": "Cycles",
+            "type": "integer"
+          },
+          "duplicate_names": {
+            "minimum": 0.0,
+            "title": "Duplicate Names",
+            "type": "integer"
+          },
+          "top_chokepoints": {
+            "items": {
+              "$ref": "#/components/schemas/ChokepointSummary"
+            },
+            "title": "Top Chokepoints",
+            "type": "array"
+          }
+        },
+        "required": [
+          "duplicate_names",
+          "cycles",
+          "top_chokepoints"
+        ],
+        "title": "AnalysisStructuralSummary",
+        "type": "object"
+      },
+      "AnalysisSubmissionRequest": {
+        "description": "Request payload for submitting a project dependency analysis.",
+        "properties": {
+          "include_dev": {
+            "default": true,
+            "description": "Whether root devDependencies should be included in the graph.",
+            "title": "Include Dev",
+            "type": "boolean"
+          },
+          "include_optional": {
+            "default": true,
+            "description": "Whether optionalDependencies should be included in the graph.",
+            "title": "Include Optional",
+            "type": "boolean"
+          },
+          "package_json": {
+            "description": "Raw UTF-8 contents of package.json.",
+            "minLength": 2,
+            "title": "Package Json",
+            "type": "string"
+          },
+          "package_lock_json": {
+            "anyOf": [
+              {
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional raw UTF-8 contents of package-lock.json (v2 or v3).",
+            "title": "Package Lock Json"
+          }
+        },
+        "required": [
+          "package_json"
+        ],
+        "title": "AnalysisSubmissionRequest",
+        "type": "object"
+      },
+      "AnalysisSummary": {
+        "description": "High-level summary included in status and report responses.",
+        "properties": {
+          "advisories": {
+            "$ref": "#/components/schemas/AnalysisAdvisorySummary"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/AnalysisCounts"
+          },
+          "depth": {
+            "$ref": "#/components/schemas/AnalysisDepthMetrics"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "osv_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Osv Checked At"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/AnalysisQualitySummary"
+          },
+          "resolution_mode": {
+            "enum": [
+              "lockfile",
+              "simulated"
+            ],
+            "title": "Resolution Mode",
+            "type": "string"
+          },
+          "structural": {
+            "$ref": "#/components/schemas/AnalysisStructuralSummary"
+          },
+          "target": {
+            "$ref": "#/components/schemas/AnalysisTarget"
+          }
+        },
+        "required": [
+          "target",
+          "resolution_mode",
+          "generated_at",
+          "counts",
+          "depth",
+          "advisories",
+          "structural",
+          "quality"
+        ],
+        "title": "AnalysisSummary",
+        "type": "object"
+      },
+      "AnalysisTarget": {
+        "description": "Identifies the analyzed project or package.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "project",
+              "package"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "title": "AnalysisTarget",
+        "type": "object"
+      },
+      "ChokepointSummary": {
+        "description": "Direct dependency ranked by exclusive reach.",
+        "properties": {
+          "exclusive_reach": {
+            "minimum": 0.0,
+            "title": "Exclusive Reach",
+            "type": "integer"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "exclusive_reach"
+        ],
+        "title": "ChokepointSummary",
+        "type": "object"
+      },
+      "ErrorDetail": {
+        "description": "Machine-readable error payload returned inside ErrorResponse.",
+        "properties": {
+          "code": {
+            "description": "Stable machine-readable error code.",
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional structured context for debugging or validation errors.",
+            "title": "Details"
+          },
+          "message": {
+            "description": "Human-readable error description.",
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "description": "Standard API error envelope.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "FindingRecord": {
+        "description": "Explainable finding produced by the analysis pipeline.",
+        "properties": {
+          "confidence": {
+            "enum": [
+              "confirmed",
+              "measured",
+              "registry_fact",
+              "heuristic",
+              "meta"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "description": {
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "title": "Evidence",
+            "type": "object"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "advisory",
+              "structural",
+              "maintenance",
+              "heuristic",
+              "data_quality"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "package_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Package Ids",
+            "type": "array"
+          },
+          "rule_id": {
+            "minLength": 1,
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "rule_id",
+          "confidence",
+          "title",
+          "description",
+          "source"
+        ],
+        "title": "FindingRecord",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "description": "Liveness and version response for /api/v1/health.",
+        "properties": {
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "uptime_s": {
+            "minimum": 0.0,
+            "title": "Uptime S",
+            "type": "integer"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "uptime_s"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "ReportEdge": {
+        "description": "Directed dependency edge between two nodes in an analysis report.",
+        "properties": {
+          "kinds": {
+            "items": {
+              "enum": [
+                "prod",
+                "dev",
+                "optional",
+                "peer",
+                "peer_optional"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Kinds",
+            "type": "array"
+          },
+          "range": {
+            "title": "Range",
+            "type": "string"
+          },
+          "source": {
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "kinds",
+          "range"
+        ],
+        "title": "ReportEdge",
+        "type": "object"
+      },
+      "ReportNode": {
+        "description": "Package node included in an analysis report.",
+        "properties": {
+          "advisory_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Advisory Ids",
+            "type": "array"
+          },
+          "dependent_count": {
+            "minimum": 0.0,
+            "title": "Dependent Count",
+            "type": "integer"
+          },
+          "depth": {
+            "minimum": 0.0,
+            "title": "Depth",
+            "type": "integer"
+          },
+          "exclusive_reach": {
+            "minimum": 0.0,
+            "title": "Exclusive Reach",
+            "type": "integer"
+          },
+          "id": {
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "install_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Install Path"
+          },
+          "is_root": {
+            "default": false,
+            "title": "Is Root",
+            "type": "boolean"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "osv_status": {
+            "enum": [
+              "ok",
+              "skipped",
+              "error",
+              "pending"
+            ],
+            "title": "Osv Status",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "prod",
+              "optional",
+              "dev"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "registry",
+              "registry_other",
+              "git",
+              "tarball",
+              "file",
+              "link",
+              "alias",
+              "unknown"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version",
+          "depth",
+          "scope",
+          "source",
+          "osv_status",
+          "dependent_count",
+          "exclusive_reach"
+        ],
+        "title": "ReportNode",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Dependency Risk Analyzer",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/analyses": {
+      "post": {
+        "description": "Contract endpoint for submitting a project dependency analysis.",
+        "operationId": "submit_analysis_api_v1_analyses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisSubmissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisAcceptedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Endpoint contract not yet implemented"
+          }
+        },
+        "summary": "Submit dependency analysis",
+        "tags": [
+          "analyses"
+        ]
+      }
+    },
+    "/api/v1/analyses/{analysis_id}": {
+      "get": {
+        "description": "Contract endpoint for polling analysis job status.",
+        "operationId": "get_analysis_status_api_v1_analyses__analysis_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "analysis_id",
+            "required": true,
+            "schema": {
+              "title": "Analysis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisStatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Endpoint contract not yet implemented"
+          }
+        },
+        "summary": "Get analysis job status",
+        "tags": [
+          "analyses"
+        ]
+      }
+    },
+    "/api/v1/analyses/{analysis_id}/report": {
+      "get": {
+        "description": "Contract endpoint for retrieving a completed analysis report.",
+        "operationId": "get_analysis_report_api_v1_analyses__analysis_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "analysis_id",
+            "required": true,
+            "schema": {
+              "title": "Analysis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisReportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Endpoint contract not yet implemented"
+          }
+        },
+        "summary": "Get analysis report",
+        "tags": [
+          "analyses"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "description": "Return service liveness, version, and process uptime in seconds.",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "summary": "Health check",
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  }
+}

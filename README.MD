@@ -88,6 +88,37 @@ npm run build
 
 The Vite development server normally uses `http://localhost:5173`.
 
+### Frontend-to-Backend Communication
+
+The frontend communicates with the FastAPI backend over REST JSON under `/api/v1` using the typed client in `frontend/src/api/client.ts` and types generated from the backend OpenAPI schema (`frontend/src/api/generated/schema.ts`).
+
+- By default, the frontend targets `http://127.0.0.1:8000` (overridable via `VITE_API_BASE_URL`).
+- The backend enables CORS for origins listed in `DRA_CORS_ORIGINS` (default: `http://localhost:5173`).
+
+### Environment Variables
+
+| Variable | Side | Default | Purpose |
+|---|---|---|---|
+| `DRA_CORS_ORIGINS` | Backend | `http://localhost:5173` | Comma-separated allowed frontend origins |
+| `DRA_DB_PATH` | Backend | `./data/dependency-risk-analyzer.db` | SQLite database path (used in later stages) |
+| `VITE_API_BASE_URL` | Frontend | `http://127.0.0.1:8000` | Base URL for backend API requests |
+
+### OpenAPI Type Generation & Contract Check
+
+Backend Pydantic schemas are the single source of truth. To regenerate `backend/openapi.json` and `frontend/src/api/generated/schema.ts`:
+
+```powershell
+.\backend\.venv\Scripts\python.exe scripts\export_openapi.py
+cd frontend
+npm run gen:types
+```
+
+To verify that committed TypeScript types match the current backend OpenAPI schema:
+
+```powershell
+.\backend\.venv\Scripts\python.exe scripts\check_api_contract.py
+```
+
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).
