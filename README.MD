@@ -42,6 +42,52 @@ Manifest-only estimated dependency resolution and individual package lookup are 
 
 <text>Early development. The frontend scaffold and development environment have been initialized. Core analysis functionality is not yet implemented.</text>
 
+## Local setup
+
+### Prerequisites
+
+- Python 3.11
+- Node.js 24 LTS or a compatible current Node.js release
+- npm 11 or a compatible current npm release
+
+### Backend
+
+Create or reuse the backend virtual environment:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements-dev.txt
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+The health endpoint is available at:
+
+- `http://127.0.0.1:8000/api/v1/health`
+
+Backend checks:
+
+```powershell
+python -m pytest
+python -m ruff check app tests
+python -m mypy app
+```
+
+### Frontend
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+npm run test -- --run
+npm run lint
+npm run build
+```
+
+The Vite development server normally uses `http://localhost:5173`.
+
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE).

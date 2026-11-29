@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: dependency-risk-analyzer-backend
+Version: 0.1.0
+Summary: FastAPI backend for Dependency Risk Analyzer
+Requires-Python: >=3.11
+Requires-Dist: fastapi==0.165.0
+Requires-Dist: httpx==0.29.0
+Requires-Dist: networkx==3.6.1
+Requires-Dist: pydantic==2.14.4
+Requires-Dist: pydantic-settings<3,>=2.10
+Requires-Dist: uvicorn==0.55.0
+Provides-Extra: dev
+Requires-Dist: mypy<2,>=1.18; extra == "dev"
+Requires-Dist: pytest<9,>=8.4; extra == "dev"
+Requires-Dist: pytest-asyncio<2,>=1.2; extra == "dev"
+Requires-Dist: ruff<1,>=0.14; extra == "dev"
