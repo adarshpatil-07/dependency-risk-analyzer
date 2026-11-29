@@ -1,0 +1,37 @@
+{
+  "name": "v3-app",
+  "version": "2.1.0",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "v3-app",
+      "version": "2.1.0",
+      "dependencies": {
+        "@scope/core": "^1.2.0"
+      },
+      "peerDependencies": {
+        "react": "^19.0.0"
+      },
+      "peerDependenciesMeta": {
+        "react": {
+          "optional": true
+        }
+      }
+    },
+    "node_modules/@scope/core": {
+      "version": "1.2.3",
+      "resolved": "https://registry.npmjs.org/@scope/core/-/core-1.2.3.tgz",
+      "integrity": "sha512-abc",
+      "hasInstallScript": true,
+      "dependencies": {
+        "tiny-helper": "1.0.0"
+      }
+    },
+    "node_modules/tiny-helper": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/tiny-helper/-/tiny-helper-1.0.0.tgz",
+      "inBundle": true
+    }
+  }
+}

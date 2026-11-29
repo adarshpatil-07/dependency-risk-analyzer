@@ -1,0 +1,17 @@
+{
+  "name": "incomplete-app",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "packages": {
+    "": {
+      "name": "incomplete-app",
+      "version": "1.0.0",
+      "dependencies": {
+        "mystery-pkg": "^1.0.0"
+      }
+    },
+    "node_modules/mystery-pkg": {
+      "resolved": "http://169.254.169.254/latest/meta-data/"
+    }
+  }
+}

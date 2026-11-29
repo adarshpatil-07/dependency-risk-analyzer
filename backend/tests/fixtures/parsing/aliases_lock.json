@@ -1,0 +1,19 @@
+{
+  "name": "alias-app",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "packages": {
+    "": {
+      "name": "alias-app",
+      "version": "1.0.0",
+      "dependencies": {
+        "fast-json": "npm:real-json@^2.0.0"
+      }
+    },
+    "node_modules/fast-json": {
+      "name": "real-json",
+      "version": "2.1.0",
+      "resolved": "https://registry.npmjs.org/real-json/-/real-json-2.1.0.tgz"
+    }
+  }
+}

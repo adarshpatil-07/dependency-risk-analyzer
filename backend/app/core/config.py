@@ -18,6 +18,16 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     db_path: str = "./data/dependency-risk-analyzer.db"
 
+    max_package_json_bytes: int = 256 * 1024
+    max_lockfile_bytes: int = 5 * 1024 * 1024
+    max_lockfile_packages: int = 4000
+    max_direct_dependencies: int = 300
+    max_package_name_length: int = 214
+    max_spec_length: int = 256
+    max_version_length: int = 64
+    max_lockfile_path_length: int = 1024
+    max_json_depth: int = 32
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [

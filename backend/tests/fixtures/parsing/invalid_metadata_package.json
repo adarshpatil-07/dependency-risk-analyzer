@@ -1,0 +1,8 @@
+{
+  "name": "invalid-meta-app",
+  "version": "1.0.0",
+  "dependencies": {
+    "../evil-pkg": "^1.0.0",
+    "valid-pkg": "^1.0.0"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "broken-json",
+  "dependencies": {
+    "lodash": "^4.17.21",
+}

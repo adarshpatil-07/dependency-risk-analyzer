@@ -1,0 +1,7 @@
+{
+  "name": "alias-app",
+  "version": "1.0.0",
+  "dependencies": {
+    "fast-json": "npm:real-json@^2.0.0"
+  }
+}

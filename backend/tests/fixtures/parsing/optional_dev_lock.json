@@ -1,0 +1,39 @@
+{
+  "name": "opt-dev-app",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "packages": {
+    "": {
+      "name": "opt-dev-app",
+      "version": "1.0.0",
+      "dependencies": {
+        "express": "^4.19.2"
+      },
+      "devDependencies": {
+        "vitest": "^2.0.0"
+      },
+      "optionalDependencies": {
+        "fsevents": "^2.3.3"
+      }
+    },
+    "node_modules/express": {
+      "version": "4.19.2",
+      "resolved": "https://registry.npmjs.org/express/-/express-4.19.2.tgz"
+    },
+    "node_modules/vitest": {
+      "version": "2.0.5",
+      "resolved": "https://registry.npmjs.org/vitest/-/vitest-2.0.5.tgz",
+      "dev": true
+    },
+    "node_modules/fsevents": {
+      "version": "2.3.3",
+      "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+      "optional": true
+    },
+    "node_modules/dev-opt-helper": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/dev-opt-helper/-/dev-opt-helper-1.0.0.tgz",
+      "devOptional": true
+    }
+  }
+}

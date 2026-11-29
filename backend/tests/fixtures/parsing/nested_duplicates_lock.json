@@ -1,0 +1,42 @@
+{
+  "name": "nested-app",
+  "version": "1.0.0",
+  "lockfileVersion": 3,
+  "packages": {
+    "": {
+      "name": "nested-app",
+      "version": "1.0.0",
+      "dependencies": {
+        "a": "^1.0.0",
+        "b": "^1.0.0",
+        "shared": "1.0.0"
+      }
+    },
+    "node_modules/a": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/a/-/a-1.0.0.tgz",
+      "dependencies": {
+        "shared": "1.0.0"
+      }
+    },
+    "node_modules/a/node_modules/shared": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/shared/-/shared-1.0.0.tgz"
+    },
+    "node_modules/b": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/b/-/b-1.0.0.tgz",
+      "dependencies": {
+        "shared": "2.0.0"
+      }
+    },
+    "node_modules/b/node_modules/shared": {
+      "version": "2.0.0",
+      "resolved": "https://registry.npmjs.org/shared/-/shared-2.0.0.tgz"
+    },
+    "node_modules/shared": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/shared/-/shared-1.0.0.tgz"
+    }
+  }
+}
