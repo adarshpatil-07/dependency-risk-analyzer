@@ -403,6 +403,73 @@ The project now has:
 
 ---
 
+## Stage 4: Installation-Instance Graph Builder
+
+**Status:** Completed and Approved  
+**Estimated Time:** 8 hours
+
+### Implementation
+
+Implemented the installation-instance dependency graph using NetworkX.
+
+- Built a directed `nx.DiGraph` from the parsed npm lockfile.
+- Used lockfile installation paths as unique node identities.
+- Established edge direction from dependent package to dependency.
+- Added root project representation.
+- Implemented npm dependency resolution using nearest installation paths.
+- Supported scoped packages, nested dependencies, aliases, and workspace links.
+- Preserved dependency relationship metadata, including dependency types and version ranges.
+- Merged multiple relationships between the same pair of nodes.
+- Added structured diagnostics for missing dependencies, optional dependencies, peer dependencies, invalid names, and unresolved workspace links.
+- Added deterministic graph construction and diagnostics.
+- Ensured graph construction does not mutate the parsed lockfile.
+
+### Code Review Corrections
+
+Three issues were identified and corrected during review:
+
+1. **Optional dependency precedence:** `optionalDependencies` now takes precedence over `dependencies` when both declare the same package.
+2. **Chained workspace links:** Link metadata and dependency resolution now use the final resolved workspace target.
+3. **Lockfile key validation:** Mixed-type installation-path keys are rejected through structured `GraphBuildError` validation before sorting.
+
+Added regression tests for all three cases.
+
+### Files Added
+
+- `backend/app/graph/__init__.py`
+- `backend/app/graph/models.py`
+- `backend/app/graph/validation.py`
+- `backend/app/graph/resolution.py`
+- `backend/app/graph/builder.py`
+- `backend/tests/test_graph_builder.py`
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Backend pytest | 130 passed |
+| Ruff | Passed |
+| MyPy | Passed (25 source files) |
+| API contract check | Passed |
+| API contract changes | None |
+| Dependency changes | None |
+
+One existing Starlette/HTTPX deprecation warning remains.
+
+### Scope Boundaries
+
+Stage 4 implements graph construction only.
+
+Not included:
+- Structural graph metrics
+- Risk findings or scoring
+- OSV vulnerability integration
+- SQLite persistence
+- Analysis API integration
+- Frontend graph visualization
+
+**Review:** Approved after focused corrections and regression testing.
+
 ## Overall Project Progress
 
 | Stage | Name | Status |
@@ -410,7 +477,7 @@ The project now has:
 | 1 | Repository and Backend Foundation | Completed |
 | 2 | API Contracts and Frontend Integration | Completed |
 | 3 | Safe Fixture and Lockfile Parsing | completed |
-| 4 | Installation-Instance Graph Builder | Not Started |
+| 4 | Installation-Instance Graph Builder | completed |
 | 5 | Structural Metrics and Explainable Findings | Not Started |
 | 6 | OSV Vulnerability Integration | Not Started |
 | 7 | SQLite and Lockfile Analysis API | Not Started |
