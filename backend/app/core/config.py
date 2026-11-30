@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     max_lockfile_path_length: int = 1024
     max_json_depth: int = 32
 
+    osv_connect_timeout_s: float = 5.0
+    osv_read_timeout_s: float = 20.0
+    osv_concurrency: int = 4
+    osv_max_retries: int = 2
+    osv_max_response_bytes: int = 15 * 1024 * 1024
+    osv_max_pages: int = 10
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [
