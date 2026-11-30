@@ -6,7 +6,6 @@ from pydantic import BaseModel, Field
 
 from app.parsing.lockfile import LockfileModel
 from app.parsing.package_json import ManifestSection, ProjectManifest
-from app.parsing.specs import classify_spec
 
 ConsistencySeverity = Literal["error", "warning", "info"]
 
@@ -76,7 +75,7 @@ def _check_section_maps(
         manifest_spec = manifest_map[pkg_name]
         if pkg_name not in lockfile_map:
             severity: ConsistencySeverity = (
-                "warning" if section == "optional" else "error"
+                "warning" if section in {"optional", "peer"} else "error"
             )
             findings.append(
                 ConsistencyFinding(
@@ -91,9 +90,10 @@ def _check_section_maps(
                 )
             )
         elif lockfile_map[pkg_name] != manifest_spec:
+            severity = "warning" if section == "peer" else "error"
             findings.append(
                 ConsistencyFinding(
-                    severity="error",
+                    severity=severity,
                     code="spec_mismatch",
                     message=(
                         f"'{pkg_name}' ({section}) spec '{manifest_spec}' in "
@@ -126,13 +126,6 @@ def _check_installed_entries(
     lockfile: LockfileModel,
     findings: list[ConsistencyFinding],
 ) -> None:
-    non_root_entries = [
-        entry for entry in lockfile.entries.values() if not entry.is_root
-    ]
-    installed_names = {entry.package_name for entry in non_root_entries}
-    installed_paths = set(lockfile.entries.keys())
-    linked_names = {entry.package_name for entry in non_root_entries if entry.link}
-
     for dep in manifest.declared:
         if dep.section == "peer":
             findings.append(
@@ -149,12 +142,13 @@ def _check_installed_entries(
             )
             continue
 
-        has_entry = (
-            dep.name in installed_names
-            or f"node_modules/{dep.name}" in installed_paths
-        )
+        root_installation = lockfile.entries.get(f"node_modules/{dep.name}")
+        has_entry = root_installation is not None
 
-        if dep.spec_kind in {"workspace", "link", "file"} or dep.name in linked_names:
+        if (
+            dep.spec_kind in {"workspace", "link", "file"}
+            or (root_installation is not None and root_installation.link)
+        ):
             findings.append(
                 ConsistencyFinding(
                     severity="info",
@@ -170,7 +164,7 @@ def _check_installed_entries(
             continue
 
         if not has_entry:
-            if dep.section == "optional" or classify_spec(dep.spec) == "alias":
+            if dep.section == "optional":
                 findings.append(
                     ConsistencyFinding(
                         severity="info",
@@ -219,6 +213,12 @@ def check_manifest_lockfile_consistency(
         manifest.optional_dependencies,
         root.optional_dependencies,
         "optional",
+        findings,
+    )
+    _check_section_maps(
+        manifest.peer_dependencies,
+        root.peer_dependencies,
+        "peer",
         findings,
     )
     _check_installed_entries(manifest, lockfile, findings)

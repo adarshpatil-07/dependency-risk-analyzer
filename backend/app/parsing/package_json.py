@@ -65,7 +65,7 @@ def _read_dependency_map(
     raw: dict[str, Any],
     field_name: str,
 ) -> dict[str, str]:
-    if field_name not in raw or raw[field_name] is None:
+    if field_name not in raw:
         return {}
     section = raw[field_name]
     if not isinstance(section, dict):

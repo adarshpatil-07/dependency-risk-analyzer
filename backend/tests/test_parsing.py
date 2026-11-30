@@ -301,6 +301,13 @@ class TestParseManifest:
             parse_manifest(raw)
         assert exc_info.value.http_status == 400
 
+    def test_null_dependencies_raises_400(self) -> None:
+        raw = json.dumps({"name": "x", "dependencies": None}).encode()
+        with pytest.raises(AppError) as exc_info:
+            parse_manifest(raw)
+        assert exc_info.value.http_status == 400
+        assert exc_info.value.code == "invalid_upload"
+
     def test_non_object_root_raises_400(self) -> None:
         with pytest.raises(AppError) as exc_info:
             parse_manifest(b'"just a string"')
@@ -525,6 +532,97 @@ class TestParseLockfile:
 
 
 class TestConsistency:
+    @staticmethod
+    def _check_dependency(
+        name: str,
+        spec: str,
+        installed_entries: dict[str, dict[str, object]],
+    ):
+        manifest = parse_manifest(json.dumps({"dependencies": {name: spec}}))
+        lock_data = {
+            "lockfileVersion": 3,
+            "packages": {
+                "": {"dependencies": {name: spec}},
+                **installed_entries,
+            },
+        }
+        lock = parse_lockfile(json.dumps(lock_data))
+        return check_manifest_lockfile_consistency(manifest, lock)
+
+    def test_direct_dependency_root_installation_is_accepted(self) -> None:
+        result = self._check_dependency(
+            "direct-package",
+            "^1.0.0",
+            {"node_modules/direct-package": {"version": "1.0.0"}},
+        )
+        assert not any(
+            finding.code == "missing_lockfile_entry"
+            and finding.package_name == "direct-package"
+            for finding in result.findings
+        )
+
+    def test_nested_installation_does_not_satisfy_direct_dependency(self) -> None:
+        result = self._check_dependency(
+            "direct-package",
+            "^1.0.0",
+            {
+                "node_modules/parent": {"version": "1.0.0"},
+                "node_modules/parent/node_modules/direct-package": {
+                    "version": "1.0.0"
+                },
+            },
+        )
+        finding = next(
+            finding for finding in result.findings
+            if finding.code == "missing_lockfile_entry"
+        )
+        assert finding.package_name == "direct-package"
+        assert finding.severity == "error"
+
+    def test_completely_missing_direct_installation_is_reported(self) -> None:
+        result = self._check_dependency("direct-package", "^1.0.0", {})
+        assert any(
+            finding.code == "missing_lockfile_entry"
+            and finding.package_name == "direct-package"
+            and finding.severity == "error"
+            for finding in result.findings
+        )
+
+    def test_alias_is_checked_under_its_declared_name(self) -> None:
+        result = self._check_dependency(
+            "friendly-name",
+            "npm:real-package@^1.0.0",
+            {
+                "node_modules/friendly-name": {
+                    "name": "real-package",
+                    "version": "1.2.0",
+                }
+            },
+        )
+        assert not any(
+            finding.code == "optional_or_alias_entry_absent"
+            and finding.package_name == "friendly-name"
+            for finding in result.findings
+        )
+
+    def test_nested_alias_target_does_not_satisfy_alias_installation(self) -> None:
+        result = self._check_dependency(
+            "friendly-name",
+            "npm:real-package@^1.0.0",
+            {
+                "node_modules/parent": {"version": "1.0.0"},
+                "node_modules/parent/node_modules/real-package": {
+                    "version": "1.2.0"
+                },
+            },
+        )
+        assert any(
+            finding.code == "missing_lockfile_entry"
+            and finding.package_name == "friendly-name"
+            and finding.severity == "error"
+            for finding in result.findings
+        )
+
     def test_consistent_minimal_pair(self) -> None:
         manifest = parse_manifest(_fixture("valid_minimal_package.json"))
         lock = parse_lockfile(_fixture("valid_v2_lock.json"))
@@ -581,6 +679,41 @@ class TestConsistency:
         ]
         assert len(peer_findings) > 0
         assert all(f.severity == "info" for f in peer_findings)
+
+    @pytest.mark.parametrize(
+        "lock_peer_dependencies",
+        [{}, {"react": "^18.0.0"}],
+        ids=["missing-from-root", "spec-mismatch"],
+    )
+    def test_peer_root_declaration_difference_is_warning(
+        self,
+        lock_peer_dependencies: dict[str, str],
+    ) -> None:
+        manifest = parse_manifest(
+            json.dumps({"peerDependencies": {"react": "^19.0.0"}})
+        )
+        lock = parse_lockfile(
+            json.dumps(
+                {
+                    "lockfileVersion": 3,
+                    "packages": {
+                        "": {"peerDependencies": lock_peer_dependencies},
+                    },
+                }
+            )
+        )
+        result = check_manifest_lockfile_consistency(manifest, lock)
+        peer_findings = [
+            finding for finding in result.findings
+            if finding.section == "peer"
+            and finding.code in {
+                "missing_dependency_in_lockfile",
+                "spec_mismatch",
+            }
+        ]
+        assert len(peer_findings) == 1
+        assert peer_findings[0].severity == "warning"
+        assert result.error_count == 0
 
     def test_findings_are_sorted_by_severity_then_code(self) -> None:
         manifest = parse_manifest(_fixture("mismatch_package.json"))

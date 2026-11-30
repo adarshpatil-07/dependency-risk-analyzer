@@ -1,13 +1,13 @@
 # Stage Results
 
-This document records the actual implementation progress, verification results, and known issues for each development stage.
+This document records actual implementation progress, verification results, Git status, and known issues for each development stage.
 
 ---
 
 ## Stage 1: Repository and Backend Foundation
 
-**Status:** Completed  
-**Definition of Done:** Met  
+**Status:** Completed and Approved
+**Definition of Done:** Met
 **Commit status:** Committed and pushed to GitHub
 
 ### 1. Objective
@@ -130,6 +130,7 @@ The exact commit hash should be recorded here when verified.
 Stage 1 successfully established the backend and frontend development foundations.
 
 The project now has:
+
 - A working FastAPI application.
 - A basic health endpoint.
 - Backend testing, linting, and type-checking infrastructure.
@@ -140,6 +141,295 @@ The project now has:
 
 **Stage 1 is complete and accepted.**
 
-**Next stage:** Stage 2 - API Contracts and Frontend Integration.
+---
 
-Implementation must stop after Stage 2 until its results have been reviewed and explicitly approved.
+## Stage 2: API Contracts and Frontend Integration
+
+**Status:** Completed and Approved
+**Definition of Done:** Met
+**Implementation commit:** Committed and pushed to GitHub
+**Dependency compatibility fix:** Verified and approved; separate commit status to be recorded
+
+### 1. Objective
+
+Establish a stable backend API contract and connect the frontend to it through generated TypeScript types, a typed API client, and TanStack Query.
+
+This stage establishes the integration foundation. It does not implement package parsing, dependency resolution, graph construction, vulnerability scanning, or the analysis pipeline.
+
+### 2. Files Created
+
+**Backend API and schemas**
+- `backend/app/api/errors.py`
+- `backend/app/api/v1/router.py`
+- `backend/app/api/v1/endpoints/health.py`
+- `backend/app/api/v1/endpoints/analyses.py`
+- `backend/app/core/config.py`
+- `backend/app/schemas/common.py`
+- `backend/app/schemas/analysis.py`
+- `backend/openapi.json`
+- `backend/tests/test_api_contracts.py`
+
+**Frontend API integration**
+- `frontend/src/api/generated/schema.ts`
+- `frontend/src/api/types.ts`
+- `frontend/src/api/client.ts`
+- `frontend/src/api/client.test.ts`
+- `frontend/src/lib/queryClient.ts`
+- `frontend/src/routes/AppRoutes.tsx`
+
+**Scripts**
+- `scripts/export_openapi.py`
+- `scripts/check_api_contract.py`
+
+### 3. Files Modified
+
+- `.env.example`
+- `.github/workflows/ci.yml`
+- `README.MD`
+- `backend/app/main.py`
+- `frontend/package.json`
+- `frontend/package-lock.json`
+- `frontend/src/App.tsx`
+- `frontend/src/App.test.tsx`
+- `frontend/src/main.tsx`
+
+The original technical specification and roadmap were not modified.
+
+### 4. Backend Implementation
+
+Implemented Pydantic schemas for:
+
+- Common API errors.
+- Health responses.
+- Analysis submission requests.
+- Analysis acceptance responses.
+- Analysis status responses.
+- Analysis report responses.
+
+Implemented versioned API routes:
+
+| Method | Endpoint | Current behavior |
+|---|---|---|
+| GET | `/api/v1/health` | Returns health response |
+| POST | `/api/v1/analyses` | Contract implemented; currently returns 501 |
+| GET | `/api/v1/analyses/{analysis_id}` | Contract implemented; currently returns 501 |
+| GET | `/api/v1/analyses/{analysis_id}/report` | Contract implemented; currently returns 501 |
+
+Additional implementation:
+
+- Centralized JSON error handling.
+- Application configuration using Pydantic Settings.
+- Configurable CORS origins.
+- OpenAPI documentation and schema export.
+- API documentation available through `/api/v1/docs` and `/api/v1/redoc`.
+
+The analysis endpoints are contract placeholders. They do not perform actual dependency analysis yet.
+
+### 5. Frontend Implementation
+
+Implemented:
+
+- TypeScript types generated from the backend OpenAPI schema.
+- Typed API client with structured API error handling.
+- Health endpoint integration.
+- TanStack Query client configuration.
+- Basic application routing and placeholder routes.
+- Frontend API client tests.
+
+Generated types are maintained at:
+
+`frontend/src/api/generated/schema.ts`
+
+### 6. API Contract Synchronization
+
+Implemented:
+
+- `scripts/export_openapi.py`
+- `scripts/check_api_contract.py`
+
+The contract check regenerates TypeScript definitions from the backend OpenAPI schema and checks whether they match the committed generated definitions.
+
+This helps detect backend/frontend API contract drift.
+
+### 7. Dependency Compatibility Fix
+
+The initial Stage 2 implementation introduced a dependency conflict:
+
+- Project TypeScript version: `6.0.3`
+- `openapi-typescript@7.13.0` peer dependency: TypeScript `^5.x`
+
+A clean `npm ci` initially failed with `ERESOLVE`.
+
+The compatibility fix changed:
+
+| Package | Previous version | Final version |
+|---|---:|---:|
+| TypeScript | `~6.0.3` | `~5.9.3` |
+| openapi-typescript | `^7.13.0` | Unchanged |
+| Testing Library React | `^16.3.0` | Unchanged |
+
+`@testing-library/dom` was removed from direct dev dependencies because it is provided through `@testing-library/react` as a peer dependency.
+
+The fix was implemented without `--force` or `--legacy-peer-deps`.
+
+### 8. Verification Results
+
+**Backend**
+
+| Check | Result |
+|---|---|
+| Pytest | Passed, 4 tests |
+| Ruff | Passed |
+| MyPy | Passed, 14 source files |
+| OpenAPI export | Passed |
+| API contract tests | Passed |
+
+**Frontend and integration**
+
+| Check | Result |
+|---|---|
+| Clean `npm ci` after dependency fix | Passed |
+| OpenAPI TypeScript generation | Passed |
+| API contract consistency check | Passed |
+| ESLint | Passed |
+| Vitest | Passed, 2 files and 5 tests |
+| Production build | Passed |
+| Live health endpoint | Passed, HTTP 200 |
+| CORS check | Passed for `http://localhost:5173` |
+| `npm ls` dependency tree | Valid |
+
+**Final dependency versions verified:**
+
+- TypeScript: `5.9.3`
+- openapi-typescript: `7.13.0`
+- Testing Library React: `16.3.3`
+- Testing Library DOM: `10.4.2`
+
+The dependency compatibility fix was verified through:
+
+1. Clean dependency installation using `npm ci`.
+2. OpenAPI TypeScript generation.
+3. API contract consistency check.
+4. ESLint.
+5. Vitest.
+6. Production build.
+7. Dependency tree inspection using `npm ls`.
+
+### 9. Known Issues and Limitations
+
+- Analysis submission, status, and report endpoints currently return `501 Not Implemented`. Their actual functionality is deferred to later stages.
+- Frontend routes are placeholders; no complete dashboard has been implemented.
+- GitHub Actions remote execution has not been independently verified.
+- The Starlette deprecation warning concerning HTTPX and `TestClient` from Stage 1 remains.
+- No package parsing, lockfile resolution, NetworkX graph construction, structural metrics, OSV integration, or SQLite persistence has been implemented.
+- The separate Git commit status of the dependency compatibility fix must be recorded after checking the repository history.
+
+### 10. Git Status
+
+The initial Stage 2 implementation has been committed and pushed to:
+
+https://github.com/adarshpatil-07/dependency-risk-analyzer
+
+The TypeScript compatibility fix has been verified locally and approved.
+
+Record its separate commit hash after confirming that it has been committed and pushed.
+
+### 11. Final Outcome
+
+Stage 2 establishes the API contract and frontend integration foundation.
+
+The project now has:
+
+- Versioned API routes.
+- Structured Pydantic request and response schemas.
+- Centralized API error handling.
+- OpenAPI schema export.
+- Generated TypeScript API types.
+- A typed frontend API client.
+- TanStack Query configuration.
+- Basic frontend routing.
+- Automated API contract consistency checking.
+- Reproducible frontend dependency installation.
+
+**Stage 2 is complete and accepted.**
+
+---
+
+### Stage 3: Safe Fixture and Lockfile Parsing
+
+**Status:** Completed and Approved
+
+**Estimated effort:** 8 hours
+
+**Objective:** Implement bounded, validated parsing of `package.json` and npm `package-lock.json` v2/v3 files, with structured validation and manifest-lockfile consistency findings.
+
+#### Implemented
+
+- Added bounded JSON parsing and configurable upload limits.
+- Added `package.json` parsing and dependency-section validation.
+- Added `package-lock.json` v2/v3 parsing.
+- Rejected unsupported lockfile versions and malformed input.
+- Preserved installation paths so identical package versions at different paths remain distinct.
+- Added handling for aliases, workspace links, file dependencies, optional dependencies, and incomplete metadata.
+- Added manifest-lockfile consistency checks.
+- Added peer dependency consistency checks with warning-level findings.
+- Corrected direct dependency validation to require the installation at the expected root path (`node_modules/<declared-name>`), rather than accepting a matching package found only in a nested dependency path.
+- Corrected alias validation to use the declared alias installation path.
+- Rejected explicitly null dependency sections instead of silently treating them as empty.
+
+#### Files added or modified
+
+- `backend/app/parsing/`
+- `backend/app/core/config.py`
+- `backend/tests/fixtures/parsing/`
+- `backend/tests/test_parsing.py`
+
+#### Verification
+
+- Backend tests: **103 passed**
+- Ruff: Passed
+- MyPy: Passed, 20 source files
+- API contract check: Passed
+- `git diff --check`: Existing trailing whitespace in `STAGE_RESULTS.md` still needs cleanup.
+- Existing Starlette/httpx deprecation warning remains; no test failures.
+
+#### Definition of Done
+
+**Met.** Parsing, validation, consistency checks, regression coverage, and required local verification are complete.
+
+**Implementation:** Initial Stage 3 work was pushed as a WIP commit. Final corrections and approval are ready for the follow-up commit.
+
+**Next stage:** Stage 4, Installation-Instance Graph Builder.
+
+---
+
+## Overall Project Progress
+
+| Stage | Name | Status |
+|---|---|---|
+| 1 | Repository and Backend Foundation | Completed |
+| 2 | API Contracts and Frontend Integration | Completed |
+| 3 | Safe Fixture and Lockfile Parsing | completed |
+| 4 | Installation-Instance Graph Builder | Not Started |
+| 5 | Structural Metrics and Explainable Findings | Not Started |
+| 6 | OSV Vulnerability Integration | Not Started |
+| 7 | SQLite and Lockfile Analysis API | Not Started |
+| 8 | MVP React Dashboard Shell | Not Started |
+| 9 | Interactive Graph and Node Details | Not Started |
+| 10 | Manifest Estimation and Package Lookup | Post-MVP |
+| 11 | Hardening, Testing, and Deployment Preparation | Not Started |
+| 12 | Deployment, Documentation, and Release | Not Started |
+
+### Current Project Milestone
+
+**Completed:** Repository foundation and API/frontend integration.
+
+**Next:** Safe npm manifest and lockfile parsing.
+
+The MVP critical path remains:
+
+`Stage 1 → Stage 2 → Stage 3 → Stage 4 → Stage 5 → Stage 6 → Stage 7 → Stage 8 → Stage 9`
+
+Stage 10 remains post-MVP and must not block the initial MVP release.
+
+All future stages require review and explicit approval before implementation proceeds to the next stage.
