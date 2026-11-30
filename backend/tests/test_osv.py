@@ -406,6 +406,106 @@ def test_malformed_cvss_v3_values_do_not_create_scores_or_severity(
     assert records[0].severity.vector is None
 
 
+@pytest.mark.parametrize(
+    ("severity_type", "vector"),
+    [
+        ("CVSS_V2", "AV:N/AC:L/Au:N/C:C/I:C/A:C"),
+        (
+            "CVSS_V2",
+            "CVSS:2.0/AV:N/AC:L/Au:N/C:C/I:C/A:C/E:H/RL:W/RC:C/"
+            "CDP:H/TD:H/CR:H/IR:H/AR:H",
+        ),
+        (
+            "CVSS_V4",
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+        ),
+        (
+            "CVSS_V4",
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/"
+            "E:A/CR:H/IR:H/AR:H/MAV:N/MAC:L/MAT:N/MPR:N/MUI:N/MVC:H/MVI:H/"
+            "MVA:H/MSC:H/MSI:H/MSA:H/S:P/AU:Y/R:A/V:D/RE:H/U:Red",
+        ),
+        (
+            "CVSS_V4",
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/"
+            "MSC:N/MSI:S/MSA:S",
+        ),
+    ],
+)
+def test_valid_cvss_v2_and_v4_vectors_are_preserved(
+    severity_type: str,
+    vector: str,
+) -> None:
+    records, malformed, _ = normalize_vulnerabilities(
+        (
+            {
+                "id": "OSV-valid-cvss",
+                "severity": [{"type": severity_type, "score": vector}],
+            },
+        ),
+        package_name="sample",
+        installed_version="1.0.0",
+    )
+
+    assert malformed == 0
+    assert records[0].severity.bucket == "unknown"
+    assert records[0].severity.score is None
+    assert records[0].severity.source == severity_type
+    assert records[0].severity.vector == vector
+
+
+@pytest.mark.parametrize(
+    ("severity_type", "vector"),
+    [
+        ("CVSS_V2", "AV:invalid"),
+        ("CVSS_V2", "AV:N/AC:L/Au:N/C:P/I:P"),
+        ("CVSS_V2", "AV:N/AC:L/Au:N/C:P/I:P/A:P/AV:A"),
+        ("CVSS_V2", "AV:N/AC:L/Au:N/C:P/I:P/A:P/X:Y"),
+        ("CVSS_V2", "9.8"),
+        ("CVSS_V2", "AV:N/AC:L/Au:N/C:C/I:C/A:C/RL:W/E:H"),
+        ("CVSS_V4", "CVSS:4.0/invalid"),
+        (
+            "CVSS_V4",
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H",
+        ),
+        (
+            "CVSS_V4",
+            "CVSS:4.0/AV:invalid/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/"
+            "SI:H/SA:H",
+        ),
+        (
+            "CVSS_V4",
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/"
+            "SA:H/UNKNOWN:N",
+        ),
+        (
+            "CVSS_V4",
+            "CVSS:4.0/AC:L/AV:N/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+        ),
+        ("CVSS_V4", "9.8"),
+    ],
+)
+def test_malformed_cvss_v2_and_v4_vectors_are_not_severity_evidence(
+    severity_type: str,
+    vector: str,
+) -> None:
+    records, malformed, _ = normalize_vulnerabilities(
+        (
+            {
+                "id": "OSV-invalid-cvss",
+                "severity": [{"type": severity_type, "score": vector}],
+            },
+        ),
+        package_name="sample",
+        installed_version="1.0.0",
+    )
+
+    assert malformed == 1
+    assert records[0].severity.bucket == "unknown"
+    assert records[0].severity.score is None
+    assert records[0].severity.vector is None
+
+
 def test_non_cvss_numeric_severity_metadata_remains_supported() -> None:
     records, malformed, _ = normalize_vulnerabilities(
         (

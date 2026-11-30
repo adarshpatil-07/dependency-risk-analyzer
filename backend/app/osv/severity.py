@@ -41,6 +41,60 @@ _CVSS_V3_OPTIONAL_VALUES = {
     "MI": {"X", "N", "L", "H"},
     "MA": {"X", "N", "L", "H"},
 }
+_CVSS_V2_BASE_VALUES = {
+    "AV": {"N", "A", "L"},
+    "AC": {"L", "M", "H"},
+    "Au": {"N", "S", "M"},
+    "C": {"N", "P", "C"},
+    "I": {"N", "P", "C"},
+    "A": {"N", "P", "C"},
+}
+_CVSS_V2_OPTIONAL_VALUES = {
+    "E": {"ND", "U", "POC", "F", "H"},
+    "RL": {"ND", "OF", "TF", "W", "U"},
+    "RC": {"ND", "UC", "UR", "C"},
+    "CDP": {"ND", "N", "L", "LM", "MH", "H"},
+    "TD": {"ND", "N", "L", "M", "H"},
+    "CR": {"ND", "L", "M", "H"},
+    "IR": {"ND", "L", "M", "H"},
+    "AR": {"ND", "L", "M", "H"},
+}
+_CVSS_V4_BASE_VALUES = {
+    "AV": {"N", "A", "L", "P"},
+    "AC": {"L", "H"},
+    "AT": {"N", "P"},
+    "PR": {"N", "L", "H"},
+    "UI": {"N", "P", "A"},
+    "VC": {"H", "L", "N"},
+    "VI": {"H", "L", "N"},
+    "VA": {"H", "L", "N"},
+    "SC": {"H", "L", "N"},
+    "SI": {"H", "L", "N"},
+    "SA": {"H", "L", "N"},
+}
+_CVSS_V4_OPTIONAL_VALUES = {
+    "E": {"X", "A", "P", "U"},
+    "CR": {"X", "H", "M", "L"},
+    "IR": {"X", "H", "M", "L"},
+    "AR": {"X", "H", "M", "L"},
+    "MAV": {"X", "N", "A", "L", "P"},
+    "MAC": {"X", "L", "H"},
+    "MAT": {"X", "N", "P"},
+    "MPR": {"X", "N", "L", "H"},
+    "MUI": {"X", "N", "P", "A"},
+    "MVC": {"X", "H", "L", "N"},
+    "MVI": {"X", "H", "L", "N"},
+    "MVA": {"X", "H", "L", "N"},
+    "MSC": {"X", "H", "L", "N"},
+    "MSI": {"X", "H", "L", "N", "S"},
+    "MSA": {"X", "H", "L", "N", "S"},
+    "S": {"X", "N", "P"},
+    "AU": {"X", "N", "Y"},
+    "R": {"X", "A", "U", "I"},
+    "V": {"X", "D", "C"},
+    "RE": {"X", "L", "M", "H"},
+    "U": {"X", "Clear", "Green", "Amber", "Red"},
+}
 
 
 def normalize_severity(
@@ -208,12 +262,52 @@ def _is_cvss_vector(severity_type: str, vector: str) -> bool:
             metrics[key] = value
         return _CVSS_V3_BASE_VALUES.keys() <= metrics.keys()
     if severity_type == "CVSS_V4":
-        return vector.startswith("CVSS:4.0/") and len(vector) > len("CVSS:4.0/")
+        prefix = "CVSS:4.0/"
+        return vector.startswith(prefix) and _has_valid_metrics(
+            vector[len(prefix) :],
+            _CVSS_V4_BASE_VALUES,
+            _CVSS_V4_OPTIONAL_VALUES,
+        )
     if severity_type == "CVSS_V2":
-        return (
-            vector.startswith("CVSS:2.0/") and len(vector) > len("CVSS:2.0/")
-        ) or vector.startswith("AV:")
+        prefix = "CVSS:2.0/"
+        vector_body = vector[len(prefix) :] if vector.startswith(prefix) else vector
+        return _has_valid_metrics(
+            vector_body,
+            _CVSS_V2_BASE_VALUES,
+            _CVSS_V2_OPTIONAL_VALUES,
+        )
     return False
+
+
+def _has_valid_metrics(
+    vector: str,
+    required_metrics: dict[str, set[str]],
+    optional_metrics: dict[str, set[str]],
+) -> bool:
+    if not vector:
+        return False
+
+    metrics: dict[str, str] = {}
+    metric_order = tuple(required_metrics) + tuple(optional_metrics)
+    last_metric_index = -1
+    for component in vector.split("/"):
+        key, separator, value = component.partition(":")
+        allowed_values = required_metrics.get(key) or optional_metrics.get(key)
+        try:
+            metric_index = metric_order.index(key)
+        except ValueError:
+            return False
+        if (
+            not separator
+            or allowed_values is None
+            or value not in allowed_values
+            or key in metrics
+            or metric_index <= last_metric_index
+        ):
+            return False
+        metrics[key] = value
+        last_metric_index = metric_index
+    return required_metrics.keys() <= metrics.keys()
 
 
 def severity_sort_key(severity: AdvisorySeverity) -> tuple[float, bool, str, str]:

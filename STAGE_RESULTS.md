@@ -543,6 +543,38 @@ Implemented structural dependency graph metrics and deterministic, explainable f
 ### Approval
 Stage 5 implementation and review completed. Approved to proceed to Stage 6 after the Stage 5 changes are committed and pushed.
 
+### Stage 6: OSV Integration
+
+**Status:** Completed and Approved
+
+**Implemented:**
+- Integrated the OSV API using asynchronous HTTP requests.
+- Added bounded concurrency, timeouts, retries, response-size limits, and pagination.
+- Added npm package eligibility checks and exact-version vulnerability queries.
+- Deduplicated queries by ecosystem, package name, and resolved version while preserving installation-instance mappings.
+- Normalized advisory IDs, aliases, descriptions, references, timestamps, severity metadata, and fixed versions.
+- Added conservative CVSS v2, v3, and v4 validation, including metric ordering and allowed-value checks.
+- Preserved unknown severity when a reliable score is unavailable.
+- Distinguished successful empty responses, skipped packages, and failed queries.
+- Preserved partial results when individual queries or later pages fail.
+- Added comprehensive offline tests for OSV integration, normalization, retries, malformed responses, concurrency, and CVSS validation.
+
+**Final Verification:**
+- Backend tests: **235 passed, 1 warning**
+- Ruff: Passed
+- MyPy: Passed
+- `git diff --check`: Passed
+
+**Review corrections:**
+- Enforced FIRST-compliant CVSS v2 and v4 metric ordering.
+- Allowed `S` for CVSS v4 `MSI` and `MSA`.
+- Added regression tests for valid and invalid metric sequences.
+- CVSS v3 validation remained unchanged.
+
+**Scope:** Backend OSV integration only. No SQLite caching, analysis API orchestration, frontend integration, or Stage 7 implementation.
+
+**Approval:** Reviewed and approved.
+
 ## Overall Project Progress
 
 | Stage | Name | Status |
@@ -552,7 +584,7 @@ Stage 5 implementation and review completed. Approved to proceed to Stage 6 afte
 | 3 | Safe Fixture and Lockfile Parsing | completed |
 | 4 | Installation-Instance Graph Builder | completed |
 | 5 | Structural Metrics and Explainable Findings | completed |
-| 6 | OSV Vulnerability Integration | Not Started |
+| 6 | OSV Vulnerability Integration | completed |
 | 7 | SQLite and Lockfile Analysis API | Not Started |
 | 8 | MVP React Dashboard Shell | Not Started |
 | 9 | Interactive Graph and Node Details | Not Started |
