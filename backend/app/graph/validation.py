@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import networkx as nx  # type: ignore[import-untyped]
+
 from app.graph.models import ROOT_NODE_ID, GraphBuildError
 from app.parsing.lockfile import LockfileModel, LockfilePackageEntry
 
@@ -133,6 +135,32 @@ def validate_lockfile(lockfile: LockfileModel) -> None:
                 f"Lockfile entry '{path}' has invalid peer dependency metadata.",
                 install_path=path,
             )
+
+
+def validate_graph_reachability(
+    graph: nx.DiGraph,
+    *,
+    root_id: str = ROOT_NODE_ID,
+) -> None:
+    """Reject built graphs containing installations unreachable from the root."""
+    if root_id not in graph:
+        raise GraphBuildError(
+            "missing_root_node",
+            "Graph construction did not produce the root project node.",
+        )
+
+    reachable = {root_id, *nx.descendants(graph, root_id)}
+    unreachable = sorted(set(graph.nodes) - reachable)
+    if unreachable:
+        first_path = unreachable[0]
+        raise GraphBuildError(
+            "unreachable_installation",
+            (
+                f"Graph contains {len(unreachable)} installation instance(s) "
+                f"unreachable from root '{root_id}'; first is '{first_path}'."
+            ),
+            install_path=first_path,
+        )
 
 
 def validate_install_path(path: str) -> None:

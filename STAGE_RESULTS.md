@@ -470,6 +470,79 @@ Not included:
 
 **Review:** Approved after focused corrections and regression testing.
 
+## Stage 5: Structural Metrics and Explainable Findings
+
+**Status:** Completed and Approved  
+**Estimated time:** 8 hours
+
+### Implementation
+
+Implemented structural dependency graph metrics and deterministic, explainable findings using NetworkX.
+
+**Structural metrics**
+- Direct dependency and direct dependent counts per installation instance.
+- Transitive dependency and dependent counts, excluding the project root.
+- Shortest dependency depth from the project root using BFS.
+- Strongly connected components (SCCs) and dependency cycle detection.
+- Longest dependency chain using the condensed DAG.
+- Dominator-based exclusive reach for direct dependencies.
+- `via_direct` attribution identifying root direct dependencies through which an installation is reachable.
+- Self-edges are excluded from direct dependency/dependent counts while remaining detectable as cycles when present in an input graph.
+
+**Graph validation**
+- Enforces project-root reachability.
+- Disconnected installation instances raise a structured `GraphBuildError`.
+- Unreachable installations are treated as graph construction errors, not ordinary findings.
+- Preserves installation-path identity for duplicate package versions and nested installations.
+
+**Explainable findings**
+- Duplicate installed versions, with resolved versions and installation paths.
+- Dependency cycles, including multi-node cycles and genuine self-loops.
+- Top five direct dependency chokepoints ranked by positive exclusive reach.
+- Incomplete installation metadata and unavailable versions.
+- Stable finding IDs, classifications, affected installation paths, and supporting evidence.
+- Project root is excluded from duplicate-version direct-dependent evidence.
+- No arbitrary depth or fan-in thresholds and no composite risk score.
+
+**Bounded path evidence**
+- Deterministic shortest-first simple-path search.
+- Maximum of five evidence paths.
+- Explicit work budget of 20,000 units.
+- Budget exhaustion raises `PathSearchBudgetExceeded` and exposes partial paths explicitly rather than presenting them as complete evidence.
+
+### Files created
+- `backend/app/graph/metrics.py`
+- `backend/app/graph/findings.py`
+- `backend/app/graph/paths.py`
+- `backend/tests/test_graph_metrics.py`
+- `backend/tests/test_graph_findings.py`
+- `backend/tests/test_graph_paths.py`
+
+### Files modified
+- `backend/app/graph/__init__.py`
+- `backend/app/graph/builder.py`
+- `backend/app/graph/validation.py`
+- `backend/tests/test_graph_builder.py`
+- `backend/tests/fixtures/parsing/optional_dev_lock.json`
+
+### Verification
+- Backend test suite: **160 passed**
+- Ruff: passed
+- MyPy: passed, no issues in 28 source files
+- API contract check: passed
+- `git diff --check`: passed
+- Existing Starlette deprecation warning concerning HTTPX in `TestClient` remains.
+
+### Scope
+- No new dependencies.
+- No API contract or schema changes.
+- No frontend implementation.
+- No OSV integration or SQLite persistence.
+- Stage 6 was not started.
+
+### Approval
+Stage 5 implementation and review completed. Approved to proceed to Stage 6 after the Stage 5 changes are committed and pushed.
+
 ## Overall Project Progress
 
 | Stage | Name | Status |
@@ -478,7 +551,7 @@ Not included:
 | 2 | API Contracts and Frontend Integration | Completed |
 | 3 | Safe Fixture and Lockfile Parsing | completed |
 | 4 | Installation-Instance Graph Builder | completed |
-| 5 | Structural Metrics and Explainable Findings | Not Started |
+| 5 | Structural Metrics and Explainable Findings | completed |
 | 6 | OSV Vulnerability Integration | Not Started |
 | 7 | SQLite and Lockfile Analysis API | Not Started |
 | 8 | MVP React Dashboard Shell | Not Started |

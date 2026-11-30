@@ -23,7 +23,10 @@
     "node_modules/vitest": {
       "version": "2.0.5",
       "resolved": "https://registry.npmjs.org/vitest/-/vitest-2.0.5.tgz",
-      "dev": true
+      "dev": true,
+      "optionalDependencies": {
+        "dev-opt-helper": "^1.0.0"
+      }
     },
     "node_modules/fsevents": {
       "version": "2.3.3",

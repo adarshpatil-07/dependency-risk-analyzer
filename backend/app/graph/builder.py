@@ -27,7 +27,7 @@ from app.graph.resolution import (
     missing_relationship_diagnostic,
     resolve_link_context,
 )
-from app.graph.validation import validate_lockfile
+from app.graph.validation import validate_graph_reachability, validate_lockfile
 from app.parsing.lockfile import LockfileModel
 from app.parsing.specs import validate_package_name
 
@@ -219,6 +219,7 @@ def build_dependency_graph(lockfile: LockfileModel) -> DependencyGraphResult:
             **edge_attributes(relationships, graph, dependency_id),
         )
 
+    validate_graph_reachability(graph)
     diagnostics.sort(
         key=lambda item: (
             item.code,

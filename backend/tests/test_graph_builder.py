@@ -166,7 +166,12 @@ def test_duplicate_name_and_version_at_distinct_paths_remain_separate_nodes() ->
 def test_scoped_nested_dependency_resolves_by_full_declared_name() -> None:
     lockfile = _lockfile(
         {
-            "": {"dependencies": {"parent": "^1.0.0"}},
+            "": {
+                "dependencies": {
+                    "parent": "^1.0.0",
+                    "@scope/tool": "^2.0.0",
+                }
+            },
             "node_modules/parent": {
                 "version": "1.0.0",
                 "dependencies": {"@scope/tool": "^2.0.0"},
@@ -422,7 +427,7 @@ def test_self_dependency_is_reported_but_not_added_as_an_edge() -> None:
 def test_packages_without_dependencies_are_still_nodes() -> None:
     lockfile = _lockfile(
         {
-            "": {},
+            "": {"dependencies": {"leaf": "^1.0.0"}},
             "node_modules/leaf": {"version": "1.0.0"},
         }
     )
@@ -431,6 +436,21 @@ def test_packages_without_dependencies_are_still_nodes() -> None:
 
     assert graph.has_node("node_modules/leaf")
     assert graph.out_degree("node_modules/leaf") == 0
+
+
+def test_disconnected_installation_fails_graph_reachability_validation() -> None:
+    lockfile = _lockfile(
+        {
+            "": {},
+            "node_modules/orphan": {"version": "1.0.0"},
+        }
+    )
+
+    with pytest.raises(GraphBuildError) as exc_info:
+        build_dependency_graph(lockfile)
+
+    assert exc_info.value.code == "unreachable_installation"
+    assert exc_info.value.install_path == "node_modules/orphan"
 
 
 def test_construction_is_deterministic() -> None:
@@ -500,7 +520,6 @@ def test_invalid_dependency_names_are_reported_without_path_lookup() -> None:
     lockfile = _lockfile(
         {
             "": {"dependencies": {"../outside": "^1.0.0"}},
-            "node_modules/outside": {"version": "1.0.0"},
         }
     )
 
