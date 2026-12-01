@@ -37,12 +37,18 @@ class OsvClient:
         read_timeout_s: float = settings.osv_read_timeout_s,
         max_retries: int = settings.osv_max_retries,
         max_response_bytes: int = settings.osv_max_response_bytes,
+        max_total_response_bytes: int = settings.max_analysis_result_bytes,
         max_pages: int = settings.osv_max_pages,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         if connect_timeout_s <= 0 or read_timeout_s <= 0:
             raise ValueError("OSV timeouts must be positive.")
-        if max_retries < 0 or max_response_bytes < 1 or max_pages < 1:
+        if (
+            max_retries < 0
+            or max_response_bytes < 1
+            or max_total_response_bytes < 1
+            or max_pages < 1
+        ):
             raise ValueError("OSV retry, response, and page limits are invalid.")
 
         self._http_client = http_client or httpx.AsyncClient(
@@ -59,6 +65,7 @@ class OsvClient:
         self._owns_http_client = http_client is None
         self._max_retries = max_retries
         self._max_response_bytes = max_response_bytes
+        self._response_budget = _ResponseByteBudget(max_total_response_bytes)
         self._max_pages = max_pages
         self._sleep = sleep
 
@@ -135,6 +142,7 @@ class OsvClient:
                         raw_body = await _read_limited_body(
                             response,
                             self._max_response_bytes,
+                            reserve=self._response_budget.reserve,
                         )
                         try:
                             decoded = json.loads(raw_body)
@@ -168,6 +176,8 @@ class OsvClient:
 async def _read_limited_body(
     response: httpx.Response,
     maximum_bytes: int,
+    *,
+    reserve: Callable[[int], Awaitable[bool]] | None = None,
 ) -> bytes:
     content_length = response.headers.get("Content-Length")
     if content_length is not None:
@@ -181,8 +191,24 @@ async def _read_limited_body(
     async for chunk in response.aiter_bytes():
         if len(body) + len(chunk) > maximum_bytes:
             raise OsvClientError("response_too_large")
+        if reserve is not None and not await reserve(len(chunk)):
+            raise OsvClientError("response_too_large")
         body.extend(chunk)
     return bytes(body)
+
+
+class _ResponseByteBudget:
+    def __init__(self, maximum_bytes: int) -> None:
+        self._maximum_bytes = maximum_bytes
+        self._used_bytes = 0
+        self._lock = asyncio.Lock()
+
+    async def reserve(self, size: int) -> bool:
+        async with self._lock:
+            if self._used_bytes + size > self._maximum_bytes:
+                return False
+            self._used_bytes += size
+            return True
 
 
 def _retry_after_seconds(value: str | None) -> float | None:

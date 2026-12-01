@@ -575,6 +575,53 @@ Stage 5 implementation and review completed. Approved to proceed to Stage 6 afte
 
 **Approval:** Reviewed and approved.
 
+## Stage 7: SQLite Persistence and Lockfile Analysis API
+
+**Status:** Completed  
+**Implementation:** Completed and validated  
+**Branch:** `main`
+
+### Implemented
+
+- SQLite persistence using WAL mode and foreign-key enforcement.
+- Analysis creation, fingerprint-based deduplication, report persistence, and lifecycle management.
+- API endpoints for analysis submission, status retrieval, and report retrieval.
+- Bounded analysis execution with 2 running and 5 queued jobs.
+- Request-body limits, per-client rate limiting, and a 120-second analysis deadline.
+- Periodic expired-snapshot cleanup every 5 minutes, processing up to 100 records per batch.
+- Serialized report size limit of 15 MiB (15,728,640 UTF-8 bytes).
+- Graph response limit of 1,000 nodes, with explicit partial/truncated status when exceeded.
+- Explainable graph diagnostics exposed through report findings.
+- Correct handling of OSV failures, skipped packages, unknown severity, and incomplete analysis results.
+- API contract and generated frontend types synchronized.
+
+### Validation
+
+- Backend tests: 295 passed.
+- Ruff: passed.
+- MyPy: passed, 41 source files.
+- API contract validation: passed.
+- OpenAPI export and frontend type generation: passed.
+- Frontend production build: passed.
+- `git diff --check`: passed.
+
+One existing Starlette/HTTPX deprecation warning remains.
+
+### Known limitations and deferred hardening
+
+1. **Single-worker deployment requirement:** Admission controls, rate limiting, and body-read semaphores are process-local. The application currently requires a single Uvicorn worker. Multi-worker deployment requires coordinated admission control and startup recovery.
+2. **Periodic cleanup interval:** Expired snapshots may remain in the database for up to approximately five minutes before the next cleanup cycle.
+3. **Auxiliary database storage:** The 15 MiB limit applies to the serialized report and API response. Separate summary and metadata JSON columns are not included in that measurement.
+4. **Rate-limit persistence:** Rate-limit state is in memory and resets when the application restarts.
+
+These are documented operational and hardening limitations. They are deferred for the MVP and should be reviewed before production deployment.
+
+### Next Stage
+
+Proceed to **Stage 8: MVP React Dashboard Shell**.
+
+Stage 7 changes remain subject to normal regression testing during subsequent development.
+
 ## Overall Project Progress
 
 | Stage | Name | Status |
@@ -585,7 +632,7 @@ Stage 5 implementation and review completed. Approved to proceed to Stage 6 afte
 | 4 | Installation-Instance Graph Builder | completed |
 | 5 | Structural Metrics and Explainable Findings | completed |
 | 6 | OSV Vulnerability Integration | completed |
-| 7 | SQLite and Lockfile Analysis API | Not Started |
+| 7 | SQLite and Lockfile Analysis API | completed |
 | 8 | MVP React Dashboard Shell | Not Started |
 | 9 | Interactive Graph and Node Details | Not Started |
 | 10 | Manifest Estimation and Package Lookup | Post-MVP |
@@ -596,7 +643,7 @@ Stage 5 implementation and review completed. Approved to proceed to Stage 6 afte
 
 **Completed:** Repository foundation and API/frontend integration.
 
-**Next:** Safe npm manifest and lockfile parsing.
+**Next:** Stage 7 code review and explicit approval.
 
 The MVP critical path remains:
 

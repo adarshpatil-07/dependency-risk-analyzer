@@ -4,6 +4,8 @@
 
 **Legend.** **\[V\]** = checked against official documentation while writing this spec. **\[VERIFY\]** = assumption an implementer must confirm (usually with a contract test) before relying on it. Source URLs are listed in §6 and §12.
 
+> **Stage 7 contract update:** The approved MVP submission requires both `package.json` and `package-lock.json`; the lockfile is authoritative and manifest-only estimation is deferred to Stage 10. The JSON analysis routes already defined by the backend are the Stage 7 API. Earlier optional-lockfile, simulated-mode, multipart-upload, and additional endpoint proposals below are not part of this stage.
+
 ## 1. Project overview and refined MVP
 
 **What it is.** A web tool that takes an npm project (`package.json` plus optional `package-lock.json`) or one npm package name, builds the dependency graph, looks up known advisories in OSV, measures graph structure with NetworkX, and shows the result in a dashboard where every statement is traceable to its source: the lockfile, the npm registry, OSV, or a stated heuristic.
@@ -491,61 +493,51 @@ Professional, data-dense, no decorative animation. Empty, loading and error stat
 
 ## 9. SQLite schema
 
-Pragmas on connect: `journal_mode=WAL`, `busy_timeout=5000`, `synchronous=NORMAL`, `foreign_keys=ON`. Versioning via `PRAGMA user_version` and ordered migration scripts. **No foreign keys are needed:** the four tables are independent caches and snapshots.
+Stage 7 uses the standard-library `sqlite3` module, schema version 1, WAL mode,
+`busy_timeout=5000`, `synchronous=NORMAL`, and foreign-key enforcement. The
+lockfile-only workflow does not require npm registry caches, so Stage 7 keeps
+only analysis lifecycle records and one-to-one result snapshots.
 
 ```sql
--- user_version = 1
-CREATE TABLE registry_cache (
-  name        TEXT PRIMARY KEY,           -- package name, scoped names verbatim
-  status      INTEGER NOT NULL,           -- 200 or 404
-  fetched_at  INTEGER NOT NULL,           -- unix seconds
-  expires_at  INTEGER NOT NULL,
-  payload     TEXT                        -- reduced projection JSON; NULL when status = 404
+CREATE TABLE analyses (
+  id                 TEXT PRIMARY KEY,
+  kind               TEXT NOT NULL CHECK (kind = 'project'),
+  input_fingerprint  TEXT NOT NULL,
+  status             TEXT NOT NULL CHECK (
+    status IN ('queued','running','done','partial','failed','expired')
+  ),
+  phase              TEXT,
+  created_at         TEXT NOT NULL,
+  updated_at         TEXT NOT NULL,
+  expires_at         TEXT NOT NULL,
+  options_json       TEXT NOT NULL,
+  error_json         TEXT
 );
-CREATE INDEX idx_registry_expires ON registry_cache(expires_at);
+CREATE INDEX analyses_status_idx ON analyses(status);
+CREATE INDEX analyses_expiry_idx ON analyses(expires_at);
+CREATE INDEX analyses_fingerprint_idx ON analyses(input_fingerprint, expires_at);
 
-CREATE TABLE osv_query_cache (
-  name        TEXT NOT NULL,
-  version     TEXT NOT NULL,
-  fetched_at  INTEGER NOT NULL,
-  expires_at  INTEGER NOT NULL,
-  vulns       TEXT NOT NULL,              -- JSON array of {id, modified}
-  PRIMARY KEY (name, version)
+CREATE TABLE analysis_results (
+  analysis_id   TEXT PRIMARY KEY REFERENCES analyses(id) ON DELETE CASCADE,
+  summary_json  TEXT NOT NULL,
+  report_json   TEXT NOT NULL,
+  metadata_json TEXT NOT NULL
 );
-CREATE INDEX idx_osvq_expires ON osv_query_cache(expires_at);
-
-CREATE TABLE osv_vuln (
-  id          TEXT PRIMARY KEY,           -- GHSA-..., CVE-..., MAL-...
-  modified    TEXT NOT NULL,              -- from the record; compared with querybatch result
-  fetched_at  INTEGER NOT NULL,
-  payload     TEXT NOT NULL               -- record fields we use, JSON
-);
-
-CREATE TABLE analysis (
-  id                 TEXT PRIMARY KEY,    -- secrets.token_urlsafe(16)
-  kind               TEXT NOT NULL CHECK (kind IN ('package','project')),
-  input_fingerprint  TEXT NOT NULL,       -- sha256(normalized input + options + ANALYSIS_VERSION)
-  status             TEXT NOT NULL CHECK (status IN ('queued','running','done','partial','failed')),
-  created_at         INTEGER NOT NULL,
-  expires_at         INTEGER NOT NULL,
-  options            TEXT NOT NULL,       -- JSON
-  result_gz          BLOB,                -- gzip JSON: summary, nodes, edges, advisories, findings
-  error              TEXT                 -- JSON error envelope when failed
-);
-CREATE INDEX idx_analysis_fp ON analysis(input_fingerprint, expires_at);
-CREATE INDEX idx_analysis_expires ON analysis(expires_at);
 ```
 
-**Expiration and purge**
+Result JSON uses stable key ordering. The report stores normalized nodes,
+directed edges, summary metrics, findings, advisories, and per-node OSV status;
+metadata stores full graph metrics, graph diagnostics, per-query OSV outcomes,
+and submission options. Uploaded source files are never persisted. The report
+and derived metadata are committed with the final status in one transaction;
+failed jobs retain a sanitized error and no result snapshot.
 
-| Table | Validity | Purge |
-| --- | --- | --- |
-| `registry_cache` | 6 h (404s 10 min) | Delete `expires_at < now` at startup and every 200 requests |
-| `osv_query_cache` | 6 h | Same |
-| `osv_vuln` | Valid while `modified` equals the value returned by `querybatch`; otherwise refetch | Delete rows not read for 30 days (`fetched_at`) |
-| `analysis` | 24 h | Same purge; if the file exceeds 200 MB, delete oldest first |
-
-**Redundancy rules:** store reduced projections, never raw packuments; never store uploaded files; store one gzip blob per analysis instead of exploding graphs into rows (graph queries run in memory on the rebuilt `DiGraph`). On a free host with an ephemeral disk the file may vanish at any restart: the app must start with an empty database and remain correct (§12).
+Snapshots expire after 24 hours. Expiration removes the result while retaining
+the status record; startup marks queued/running jobs interrupted by a restart
+as failed. A normalized-input fingerprint allows an unexpired identical
+analysis to reuse its active or completed snapshot. Database startup and
+analysis writes must work on an empty database and remain correct if the
+database file disappears (§12).
 
 ## 10. Security and reliability design
 
@@ -559,6 +551,7 @@ CREATE INDEX idx_analysis_expires ON analysis(expires_at);
 | --- | --- | --- |
 | `package.json` size | 256 KB | `413 payload_too_large` |
 | Lockfile size | 5 MB | `413` |
+| Analysis JSON wire body | `6 × (manifest limit + lockfile limit) + 4 KB` | Stream-bounded ASGI buffering; `413` before JSON validation |
 | Lockfile `packages` entries | 4,000 | `422 unsupported_lockfile` with count and limit |
 | Direct dependencies in `package.json` | 300 | `422` |
 | Name / range / version string length | 214 / 256 / 64 chars | Offending entry becomes an `invalid` leaf with a `data_quality` note |
@@ -568,11 +561,23 @@ CREATE INDEX idx_analysis_expires ON analysis(expires_at);
 | Maintenance enrichment (lockfile mode) | 150 packuments, priority order | Remaining nodes shown as "not checked" |
 | Wall-clock per analysis | 120 s | Before resolution finished: `failed (timeout)`; after: `partial` |
 | Concurrent jobs / queue depth | 2 / 5 | Further requests: `503 busy` with `Retry-After` |
-| Rate limit per client | 6 analysis creations/min; 30 searches/min; 120 other requests/min | `429 rate_limited` |
-| Graph response nodes | 400 default, 1,000 hard cap | `truncated: true` |
+| Request body | 33,034,240 wire bytes (derived from the decoded manifest/lockfile limits) | `413 payload_too_large` |
+| Concurrent request-body reads | 2; each body is bounded by the request-body limit | Additional reads wait for a body slot |
+| Rate limit per client | 6 analysis POST attempts/min; 120 other API requests/min | `429 rate_limited` |
+| Graph response nodes | 1,000 hard cap | Over-cap reports are explicitly truncated and `partial` |
+| Serialized analysis report | 15 MiB of UTF-8 JSON across the complete report | Mark failed; do not persist or return an oversized report |
+| Periodic expiry cleanup | Every 5 minutes, at most 100 due analyses per transaction | Expired status is retained; eligible snapshots are deleted atomically |
 | Optional-metric time budget | 5 s | Skip the optional metric and add a `data_quality` note |
 
-Rate limiting is an in-process sliding window (resets on restart, acceptable for a demo). Behind a proxy, trust the forwarded client address only from the platform's proxy (uvicorn `--proxy-headers` with a restricted `--forwarded-allow-ips`).
+Rate limiting and request-body buffering are process-local. Run one Uvicorn
+worker: startup recovery is not coordinated across workers, and per-client rate
+limits would otherwise be multiplied per process. Analysis queue admission is
+serialized through SQLite. The in-memory sliding-window tracker retains at
+most 4,096 client/category buckets and counts rejected creation attempts.
+Application code uses the ASGI client address and never reads forwarded
+headers. Behind a proxy, enable Uvicorn proxy headers only with an explicit
+`--forwarded-allow-ips` allowlist containing the immediate trusted proxy, and
+configure that proxy to replace client-supplied forwarded-address headers.
 
 ### 10.3 Upload validation
 
@@ -749,7 +754,7 @@ Static build (`vite build`) on any free static host (Vercel, Netlify, Cloudflare
 - 750 free instance hours per workspace per month; Render may restart a free service at any time.
 - Free Render Postgres databases expire after 30 days, so they are not a fix for persistence.
 
-Settings: build `pip install -r requirements.txt`; start `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers` with **one worker** (job state is in-process); health check `/api/v1/health`; environment variables from §7.4. Free-tier RAM is not verified here **\[VERIFY\]**: measure resident memory while analyzing a 4,000-package lockfile and lower the limits in §10.2 if needed.
+Settings: build `pip install -r requirements.txt`; start `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips=<trusted-proxy-IP>` with **one worker** (rate limits and request-body buffering are process-local, and startup recovery is not worker-coordinated); health check `/api/v1/health`; environment variables from §7.4. Never use `--forwarded-allow-ips=*`; the proxy must overwrite client-supplied forwarded-address headers. Free-tier RAM is not verified here **\[VERIFY\]**: measure resident memory while analyzing a 4,000-package lockfile and lower the limits in §10.2 if needed.
 
 | Option | Verdict | Notes |
 | --- | --- | --- |

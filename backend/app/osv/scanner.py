@@ -89,6 +89,7 @@ async def scan_osv(
     client: OsvClient,
     *,
     concurrency: int = settings.osv_concurrency,
+    deadline: float | None = None,
 ) -> OsvScanResult:
     """Query each eligible npm identity once and map results to all instances."""
     if not isinstance(graph, nx.DiGraph):
@@ -153,31 +154,44 @@ async def scan_osv(
             vulnerability_records_returned = 0
             withdrawn_records_excluded = 0
             error_code: str | None = None
-            try:
-                async for page in client.query_pages(identity):
-                    vulnerability_records_returned += len(page)
-                    normalized, malformed_count, withdrawn_count = (
-                        normalize_vulnerabilities(
-                            page,
-                            package_name=identity.package_name,
-                            installed_version=identity.version,
-                        )
-                    )
-                    withdrawn_records_excluded += withdrawn_count
-                    if malformed_count:
-                        error_code = error_code or "malformed_vulnerability"
-                    for advisory in normalized:
-                        existing_query_advisory = query_advisories.get(advisory.id)
-                        query_advisories[advisory.id] = (
-                            advisory
-                            if existing_query_advisory is None
-                            else _merge_scan_advisories(
-                                existing_query_advisory,
-                                advisory,
+            if deadline is not None and asyncio.get_running_loop().time() >= deadline:
+                error_code = "analysis_timeout"
+            else:
+                try:
+                    async with asyncio.timeout_at(deadline):
+                        async for page in client.query_pages(identity):
+                            vulnerability_records_returned += len(page)
+                            normalized, malformed_count, withdrawn_count = (
+                                normalize_vulnerabilities(
+                                    page,
+                                    package_name=identity.package_name,
+                                    installed_version=identity.version,
+                                )
                             )
-                        )
-            except OsvClientError as error:
-                error_code = error_code or error.code
+                            withdrawn_records_excluded += withdrawn_count
+                            if malformed_count:
+                                error_code = error_code or "malformed_vulnerability"
+                            for advisory in normalized:
+                                existing_query_advisory = query_advisories.get(
+                                    advisory.id,
+                                )
+                                query_advisories[advisory.id] = (
+                                    advisory
+                                    if existing_query_advisory is None
+                                    else _merge_scan_advisories(
+                                        existing_query_advisory,
+                                        advisory,
+                                    )
+                                )
+                except TimeoutError:
+                    error_code = error_code or (
+                        "analysis_timeout"
+                        if deadline is not None
+                        and asyncio.get_running_loop().time() >= deadline
+                        else "timeout"
+                    )
+                except OsvClientError as error:
+                    error_code = error_code or error.code
 
             for advisory in query_advisories.values():
                 package_names = advisory_package_names.setdefault(advisory.id, set())

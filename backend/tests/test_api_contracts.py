@@ -1,13 +1,22 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
 from fastapi.testclient import TestClient
 
-from app.main import app
+from app.main import create_app
 
 
-def test_openapi_schema_contains_v1_paths_and_models() -> None:
-    with TestClient(app) as client:
-        response = client.get("/api/v1/openapi.json")
+@pytest.fixture
+def client(tmp_path: Path) -> Iterator[TestClient]:
+    with TestClient(create_app(tmp_path / "api.db")) as test_client:
+        yield test_client
+
+
+def test_openapi_schema_contains_v1_paths_and_models(client: TestClient) -> None:
+    response = client.get("/api/v1/openapi.json")
 
     assert response.status_code == 200
     schema = response.json()
@@ -29,11 +38,11 @@ def test_openapi_schema_contains_v1_paths_and_models() -> None:
         "AnalysisReportResponse",
     ):
         assert model_name in schemas
+    assert "package_lock_json" in schemas["AnalysisSubmissionRequest"]["required"]
 
 
-def test_validation_error_uses_standard_envelope() -> None:
-    with TestClient(app) as client:
-        response = client.post("/api/v1/analyses", json={"package_json": ""})
+def test_validation_error_uses_standard_envelope(client: TestClient) -> None:
+    response = client.post("/api/v1/analyses", json={"package_json": ""})
 
     assert response.status_code == 422
     body = response.json()
@@ -41,19 +50,4 @@ def test_validation_error_uses_standard_envelope() -> None:
     assert body["error"]["code"] == "validation_error"
     assert isinstance(body["error"]["message"], str)
     assert isinstance(body["error"]["details"], dict)
-
-
-def test_analysis_contract_endpoints_return_structured_501() -> None:
-    with TestClient(app) as client:
-        post_resp = client.post(
-            "/api/v1/analyses",
-            json={"package_json": '{"name":"demo","version":"1.0.0"}'},
-        )
-        status_resp = client.get("/api/v1/analyses/test-id")
-        report_resp = client.get("/api/v1/analyses/test-id/report")
-
-    for resp in (post_resp, status_resp, report_resp):
-        assert resp.status_code == 501
-        body = resp.json()
-        assert body["error"]["code"] == "not_implemented"
-        assert isinstance(body["error"]["message"], str)
+    assert all("input" not in error for error in body["error"]["details"]["errors"])

@@ -110,6 +110,83 @@ async def test_registry_package_queries_exact_npm_identity_and_excludes_root() -
     assert result.vulnerability_records_returned == 0
 
 
+@pytest.mark.asyncio
+async def test_expired_analysis_deadline_marks_osv_as_unchecked() -> None:
+    requests: list[httpx.Request] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return _response(request, {"vulns": []})
+
+    client, http_client = _client(handler)
+    try:
+        result = await scan_osv(
+            _graph({"node_modules/sample": _registry_package()}),
+            client,
+            deadline=asyncio.get_running_loop().time() - 1,
+        )
+    finally:
+        await http_client.aclose()
+
+    assert requests == []
+    assert result.queries[0].status == "error"
+    assert result.queries[0].error_code == "analysis_timeout"
+    assert result.instances[-1].status == "error"
+
+
+@pytest.mark.asyncio
+async def test_total_osv_response_budget_preserves_completed_page_results() -> None:
+    vulnerability = {
+        "id": "OSV-PARTIAL",
+        "affected": [
+            {
+                "package": {"ecosystem": "npm", "name": "sample"},
+                "ranges": [],
+            },
+        ],
+    }
+    first_page = {
+        "vulns": [vulnerability],
+        "next_page_token": "next",
+    }
+    second_page = {"vulns": []}
+    encoded_pages = [
+        json.dumps(page, separators=(",", ":")).encode("utf-8")
+        for page in (first_page, second_page)
+    ]
+    requests: list[dict[str, Any]] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        requests.append(payload)
+        body = encoded_pages[0] if "page_token" not in payload else encoded_pages[1]
+        return httpx.Response(
+            200,
+            content=body,
+            headers={"content-type": "application/json"},
+        )
+
+    client, http_client = _client(
+        handler,
+        max_response_bytes=4096,
+        max_total_response_bytes=sum(map(len, encoded_pages)) - 1,
+    )
+    try:
+        result = await scan_osv(
+            _graph({"node_modules/sample": _registry_package()}),
+            client,
+        )
+    finally:
+        await http_client.aclose()
+
+    assert len(requests) == 2
+    assert result.queries[0].status == "error"
+    assert result.queries[0].error_code == "response_too_large"
+    assert result.queries[0].advisory_ids == ("OSV-PARTIAL",)
+    assert [advisory.id for advisory in result.advisories] == ["OSV-PARTIAL"]
+    assert result.instances[-1].status == "error"
+
+
 @pytest.mark.parametrize(
     ("path", "attributes", "expected_reason"),
     [

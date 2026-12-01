@@ -441,20 +441,22 @@ Integrate the OSV vulnerability database reliably.
 
 **Estimated effort:** 9 hours
 
+**MVP contract:** Require both `package.json` and `package-lock.json`; analyze
+exact versions from supported lockfiles only. Use the existing JSON analysis
+routes. Manifest-only estimation remains deferred to Stage 10.
+
 ### Objective
 Connect parsing, graph building, structural analysis and OSV into a complete backend workflow.
 
 ### Work involved
-- Implement SQLite schema and migrations.
-- Implement advisory and registry cache tables as required.
-- Implement cache expiration and purge logic.
-- Implement disposable analysis snapshots.
-- Implement lightweight in-process job management.
-- Implement project upload endpoint.
-- Implement job status polling.
-- Implement report and graph endpoints.
+- Implement versioned SQLite persistence for analysis lifecycle and result snapshots.
+- Implement 24-hour snapshot expiration and interrupted-job recovery.
+- Implement bounded in-process analysis execution using the existing lifecycle contract.
+- Implement the existing submission, status, and report endpoints.
 - Connect the complete lockfile analysis pipeline.
-- Handle duplicate submissions and failures.
+- Handle identical submissions, pipeline failures, and partial OSV results.
+
+Registry caches and additional graph/package endpoints are not required for this stage.
 
 ### Likely files
 - `backend/app/db/`
@@ -463,11 +465,10 @@ Connect parsing, graph building, structural analysis and OSV into a complete bac
 - `backend/app/api/deps.py`
 
 ### Deliverables
-- Complete upload-to-report workflow.
-- Persistent cache.
+- Complete JSON submission-to-report workflow.
+- Persistent analysis status and result snapshots.
 - Analysis job lifecycle.
 - Structured report JSON.
-- Graph and package read endpoints.
 
 ### Testing and verification
 - Empty database startup.

@@ -238,6 +238,7 @@
             "type": "integer"
           },
           "packages_affected": {
+            "description": "Distinct package name@version identities with at least one advisory; multiple installation paths of the same identity count once.",
             "minimum": 0.0,
             "title": "Packages Affected",
             "type": "integer"
@@ -266,6 +267,7 @@
             },
             "propertyNames": {
               "enum": [
+                "root",
                 "prod",
                 "optional",
                 "dev"
@@ -592,21 +594,15 @@
             "type": "string"
           },
           "package_lock_json": {
-            "anyOf": [
-              {
-                "minLength": 2,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Optional raw UTF-8 contents of package-lock.json (v2 or v3).",
-            "title": "Package Lock Json"
+            "description": "Raw UTF-8 contents of package-lock.json (v2 or v3).",
+            "minLength": 2,
+            "title": "Package Lock Json",
+            "type": "string"
           }
         },
         "required": [
-          "package_json"
+          "package_json",
+          "package_lock_json"
         ],
         "title": "AnalysisSubmissionRequest",
         "type": "object"
@@ -683,9 +679,16 @@
             "type": "string"
           },
           "name": {
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           },
           "version": {
             "anyOf": [
@@ -700,8 +703,7 @@
           }
         },
         "required": [
-          "kind",
-          "name"
+          "kind"
         ],
         "title": "AnalysisTarget",
         "type": "object"
@@ -901,7 +903,7 @@
             "type": "string"
           },
           "source": {
-            "minLength": 1,
+            "minLength": 0,
             "title": "Source",
             "type": "string"
           },
@@ -946,7 +948,7 @@
             "type": "integer"
           },
           "id": {
-            "minLength": 1,
+            "minLength": 0,
             "title": "Id",
             "type": "string"
           },
@@ -967,9 +969,16 @@
             "type": "boolean"
           },
           "name": {
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           },
           "osv_status": {
             "enum": [
@@ -983,6 +992,7 @@
           },
           "scope": {
             "enum": [
+              "root",
               "prod",
               "optional",
               "dev"
@@ -1005,15 +1015,20 @@
             "type": "string"
           },
           "version": {
-            "minLength": 1,
-            "title": "Version",
-            "type": "string"
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
           }
         },
         "required": [
           "id",
-          "name",
-          "version",
           "depth",
           "scope",
           "source",
@@ -1034,7 +1049,7 @@
   "paths": {
     "/api/v1/analyses": {
       "post": {
-        "description": "Contract endpoint for submitting a project dependency analysis.",
+        "description": "Validate input, persist an analysis, and schedule its in-process task.",
         "operationId": "submit_analysis_api_v1_analyses_post",
         "requestBody": {
           "content": {
@@ -1077,6 +1092,36 @@
             },
             "description": "Resource not found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource is not ready"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource has expired"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Payload too large"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1086,6 +1131,16 @@
               }
             },
             "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit exceeded"
           },
           "500": {
             "content": {
@@ -1106,6 +1161,16 @@
               }
             },
             "description": "Endpoint contract not yet implemented"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analysis capacity is unavailable"
           }
         },
         "summary": "Submit dependency analysis",
@@ -1116,7 +1181,7 @@
     },
     "/api/v1/analyses/{analysis_id}": {
       "get": {
-        "description": "Contract endpoint for polling analysis job status.",
+        "description": "Return lifecycle state and the summary when a report is available.",
         "operationId": "get_analysis_status_api_v1_analyses__analysis_id__get",
         "parameters": [
           {
@@ -1160,6 +1225,36 @@
             },
             "description": "Resource not found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource is not ready"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource has expired"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Payload too large"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1169,6 +1264,16 @@
               }
             },
             "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit exceeded"
           },
           "500": {
             "content": {
@@ -1189,6 +1294,16 @@
               }
             },
             "description": "Endpoint contract not yet implemented"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analysis capacity is unavailable"
           }
         },
         "summary": "Get analysis job status",
@@ -1199,7 +1314,7 @@
     },
     "/api/v1/analyses/{analysis_id}/report": {
       "get": {
-        "description": "Contract endpoint for retrieving a completed analysis report.",
+        "description": "Return the persisted report or a structured not-ready/expired error.",
         "operationId": "get_analysis_report_api_v1_analyses__analysis_id__report_get",
         "parameters": [
           {
@@ -1243,6 +1358,36 @@
             },
             "description": "Resource not found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource is not ready"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource has expired"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Payload too large"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1252,6 +1397,16 @@
               }
             },
             "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit exceeded"
           },
           "500": {
             "content": {
@@ -1272,6 +1427,16 @@
               }
             },
             "description": "Endpoint contract not yet implemented"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analysis capacity is unavailable"
           }
         },
         "summary": "Get analysis report",
@@ -1294,6 +1459,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit exceeded"
           },
           "500": {
             "content": {

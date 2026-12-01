@@ -16,7 +16,10 @@ APP_START_TIME = time.monotonic()
 @router.get(
     "/health",
     response_model=HealthResponse,
-    responses={500: ERROR_RESPONSES[500]},
+    responses={
+        429: ERROR_RESPONSES[429],
+        500: ERROR_RESPONSES[500],
+    },
     summary="Health check",
 )
 async def health() -> HealthResponse:

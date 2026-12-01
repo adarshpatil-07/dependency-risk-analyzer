@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Submit dependency analysis
-         * @description Contract endpoint for submitting a project dependency analysis.
+         * @description Validate input, persist an analysis, and schedule its in-process task.
          */
         post: operations["submit_analysis_api_v1_analyses_post"];
         delete?: never;
@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * Get analysis job status
-         * @description Contract endpoint for polling analysis job status.
+         * @description Return lifecycle state and the summary when a report is available.
          */
         get: operations["get_analysis_status_api_v1_analyses__analysis_id__get"];
         put?: never;
@@ -53,7 +53,7 @@ export interface paths {
         };
         /**
          * Get analysis report
-         * @description Contract endpoint for retrieving a completed analysis report.
+         * @description Return the persisted report or a structured not-ready/expired error.
          */
         get: operations["get_analysis_report_api_v1_analyses__analysis_id__report_get"];
         put?: never;
@@ -174,7 +174,10 @@ export interface components {
             };
             /** Malicious */
             malicious: number;
-            /** Packages Affected */
+            /**
+             * Packages Affected
+             * @description Distinct package name@version identities with at least one advisory; multiple installation paths of the same identity count once.
+             */
             packages_affected: number;
             /** Total */
             total: number;
@@ -316,9 +319,9 @@ export interface components {
             package_json: string;
             /**
              * Package Lock Json
-             * @description Optional raw UTF-8 contents of package-lock.json (v2 or v3).
+             * @description Raw UTF-8 contents of package-lock.json (v2 or v3).
              */
-            package_lock_json?: string | null;
+            package_lock_json: string;
         };
         /**
          * AnalysisSummary
@@ -355,7 +358,7 @@ export interface components {
              */
             kind: "project" | "package";
             /** Name */
-            name: string;
+            name?: string | null;
             /** Version */
             version?: string | null;
         };
@@ -484,7 +487,7 @@ export interface components {
              */
             is_root: boolean;
             /** Name */
-            name: string;
+            name?: string | null;
             /**
              * Osv Status
              * @enum {string}
@@ -494,14 +497,14 @@ export interface components {
              * Scope
              * @enum {string}
              */
-            scope: "prod" | "optional" | "dev";
+            scope: "root" | "prod" | "optional" | "dev";
             /**
              * Source
              * @enum {string}
              */
             source: "registry" | "registry_other" | "git" | "tarball" | "file" | "link" | "alias" | "unknown";
             /** Version */
-            version: string;
+            version?: string | null;
         };
     };
     responses: never;
@@ -552,8 +555,44 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Resource is not ready */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource has expired */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -572,6 +611,15 @@ export interface operations {
             };
             /** @description Endpoint contract not yet implemented */
             501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analysis capacity is unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -619,8 +667,44 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Resource is not ready */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource has expired */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -639,6 +723,15 @@ export interface operations {
             };
             /** @description Endpoint contract not yet implemented */
             501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analysis capacity is unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -686,8 +779,44 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Resource is not ready */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource has expired */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -713,6 +842,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Analysis capacity is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     health_api_v1_health_get: {
@@ -731,6 +869,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Internal server error */

@@ -32,7 +32,7 @@ FindingConfidence = Literal[
     "heuristic",
     "meta",
 ]
-PackageScope = Literal["prod", "optional", "dev"]
+PackageScope = Literal["root", "prod", "optional", "dev"]
 PackageSource = Literal[
     "registry",
     "registry_other",
@@ -55,10 +55,10 @@ class AnalysisSubmissionRequest(BaseModel):
         min_length=2,
         description="Raw UTF-8 contents of package.json.",
     )
-    package_lock_json: str | None = Field(
-        default=None,
+    package_lock_json: str = Field(
+        ...,
         min_length=2,
-        description="Optional raw UTF-8 contents of package-lock.json (v2 or v3).",
+        description="Raw UTF-8 contents of package-lock.json (v2 or v3).",
     )
     include_dev: bool = Field(
         default=True,
@@ -89,7 +89,7 @@ class AnalysisTarget(BaseModel):
     """Identifies the analyzed project or package."""
 
     kind: Literal["project", "package"]
-    name: str = Field(..., min_length=1)
+    name: str | None = Field(default=None, min_length=1)
     version: str | None = None
 
 
@@ -113,7 +113,14 @@ class AnalysisDepthMetrics(BaseModel):
 class AnalysisAdvisorySummary(BaseModel):
     """Aggregated advisory counts for the analyzed dependency graph."""
 
-    packages_affected: int = Field(..., ge=0)
+    packages_affected: int = Field(
+        ...,
+        ge=0,
+        description=(
+            "Distinct package name@version identities with at least one advisory; "
+            "multiple installation paths of the same identity count once."
+        ),
+    )
     total: int = Field(..., ge=0)
     by_bucket: dict[SeverityBucket, int]
     malicious: int = Field(..., ge=0)
@@ -220,9 +227,9 @@ class FindingRecord(BaseModel):
 class ReportNode(BaseModel):
     """Package node included in an analysis report."""
 
-    id: str = Field(..., min_length=1)
-    name: str = Field(..., min_length=1)
-    version: str = Field(..., min_length=1)
+    id: str = Field(..., min_length=0)
+    name: str | None = Field(default=None, min_length=1)
+    version: str | None = Field(default=None, min_length=1)
     install_path: str | None = None
     is_root: bool = False
     depth: int = Field(..., ge=0)
@@ -237,7 +244,7 @@ class ReportNode(BaseModel):
 class ReportEdge(BaseModel):
     """Directed dependency edge between two nodes in an analysis report."""
 
-    source: str = Field(..., min_length=1)
+    source: str = Field(..., min_length=0)
     target: str = Field(..., min_length=1)
     kinds: list[EdgeDependencyKind] = Field(..., min_length=1)
     range: str

@@ -34,13 +34,32 @@ Dependency Risk Analyzer aims to make these relationships easier to explore thro
 
 ## Project Scope
 
-The initial MVP prioritizes accuracy through lockfile-based dependency analysis.
+The MVP analysis API requires both `package.json` and `package-lock.json`.
+Resolved dependency versions come exclusively from supported npm lockfiles
+(lockfile versions 2 and 3).
 
-Manifest-only estimated dependency resolution and individual package lookup are outside the initial MVP scope.
+Manifest-only estimated dependency resolution and individual package lookup are
+deferred to Stage 10.
 
 ## Development Status
 
-<text>Early development. The frontend scaffold and development environment have been initialized. Core analysis functionality is not yet implemented.</text>
+The backend supports lockfile-based analysis, structural findings, OSV scanning,
+SQLite result persistence, and report/status API endpoints. The dashboard and
+interactive graph are planned for later stages.
+
+## Analysis API
+
+`POST /api/v1/analyses` accepts JSON containing the raw UTF-8 strings
+`package_json` and `package_lock_json`; both are required. The API validates the
+files and their consistency, then analyzes exact lockfile-resolved versions.
+It does not estimate versions from the manifest.
+
+Use the returned `analysis_id` with `GET /api/v1/analyses/{analysis_id}` to
+retrieve status and `GET /api/v1/analyses/{analysis_id}/report` to retrieve a
+completed report. SQLite snapshots and derived dependency data expire after
+24 hours; periodic cleanup runs every five minutes and processes at most 100
+due analyses per transaction. Uploaded manifest and lockfile contents are not
+stored. Serialized reports are limited to 15 MiB of UTF-8 JSON.
 
 ## Local setup
 
@@ -60,8 +79,15 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements-dev.txt
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
+
+Run one Uvicorn worker. Request-rate tracking and request-body buffering are
+process-local, and startup recovery is not coordinated across workers. The API
+uses the ASGI client address and does not read forwarded headers itself. When
+deploying behind a trusted proxy, enable Uvicorn proxy headers only for the
+proxy's explicit IP allowlist and configure that proxy to replace forwarded
+client-address headers.
 
 The health endpoint is available at:
 
@@ -100,7 +126,9 @@ The frontend communicates with the FastAPI backend over REST JSON under `/api/v1
 | Variable | Side | Default | Purpose |
 |---|---|---|---|
 | `DRA_CORS_ORIGINS` | Backend | `http://localhost:5173` | Comma-separated allowed frontend origins |
-| `DRA_DB_PATH` | Backend | `./data/dependency-risk-analyzer.db` | SQLite database path (used in later stages) |
+| `DRA_DB_PATH` | Backend | `./data/dependency-risk-analyzer.db` | SQLite database path for analysis status and result snapshots |
+| `DRA_ANALYSIS_EXPIRY_CLEANUP_INTERVAL_S` | Backend | `300` | Periodic expired-result cleanup interval in seconds |
+| `DRA_MAX_ANALYSIS_RESULT_BYTES` | Backend | `15728640` | Maximum UTF-8 serialized report size (15 MiB) |
 | `VITE_API_BASE_URL` | Frontend | `http://127.0.0.1:8000` | Base URL for backend API requests |
 
 ### OpenAPI Type Generation & Contract Check
