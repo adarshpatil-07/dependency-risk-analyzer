@@ -1,0 +1,40 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Blueprint (deal 1/3, seed c873·fb5f8fb8·2026-12-01·r0)
+ * nav: compact top bar · signature: live npm file upload · states: validation, queued, running, completed, partial, failed, expired · blueprint: whiteprint/light, cyanotype/dark, teal signal
+ * axes: mid/geometric-sans/neutral · posture: restrained · contrast: reviewed · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E5 S5 R5 V4 · weakest: P, reports use only contract-backed evidence and no invented risk score */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display-s: 1.75rem; --text-display: 2rem; --text-section: 1.5rem; --text-title: 1.125rem; --text-lead: 1.125rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(48% 0.17 27); --color-success: oklch(43% 0.11 155);
+  --color-warning: oklch(48% 0.12 68); --color-info: oklch(43% 0.11 248);
+  --container: 1280px; --gutter: 48px; --gap-columns: 24px; --section-gap-s: 48px; --section-gap: 64px; --section-gap-l: 80px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(97.5% 0.006 240); --color-paper-2: oklch(94% 0.01 245); --color-paper-3: oklch(90% 0.014 249);
+  --color-ink: oklch(28% 0.07 256); --color-ink-2: oklch(42% 0.05 254); --color-muted: oklch(50% 0.035 251);
+  --color-rule: oklch(80% 0.022 252); --color-rule-2: oklch(69% 0.035 252);
+  --color-grid: oklch(82% 0.02 252); --color-grid-2: oklch(73% 0.03 252);
+  --color-accent: oklch(48% 0.13 184); --color-accent-ink: oklch(98% 0.006 240); --color-focus: oklch(50% 0.14 185);
+  --color-warning-surface: oklch(95% 0.03 78); --color-error-surface: oklch(95% 0.025 27); --color-info-surface: oklch(94% 0.025 248); --color-success-surface: oklch(94% 0.025 155);
+  --font-display: system-ui, "Segoe UI", sans-serif; --font-body: system-ui, "Segoe UI", sans-serif;
+  --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-card: 0; --radius-pill: 0; --rule-hair: 1px; --rule-heavy: 2px; --shadow-card: none;
+  --tracking-display: -0.012em; --display-weight: 600; --sheet-inset: 20px; --tick: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-paper: oklch(18% 0.045 256); --color-paper-2: oklch(23% 0.05 256); --color-paper-3: oklch(27% 0.055 254);
+    --color-ink: oklch(95% 0.012 240); --color-ink-2: oklch(84% 0.02 242); --color-muted: oklch(73% 0.028 244);
+    --color-rule: oklch(42% 0.035 253); --color-rule-2: oklch(54% 0.035 253);
+    --color-grid: oklch(34% 0.03 253); --color-grid-2: oklch(43% 0.035 253);
+    --color-accent: oklch(76% 0.12 184); --color-accent-ink: oklch(22% 0.05 256); --color-focus: oklch(78% 0.14 185);
+    --color-error: oklch(75% 0.14 27); --color-success: oklch(77% 0.11 155);
+    --color-warning: oklch(82% 0.11 78); --color-info: oklch(77% 0.11 248);
+    --color-warning-surface: oklch(30% 0.055 78); --color-error-surface: oklch(29% 0.06 27); --color-info-surface: oklch(27% 0.045 248); --color-success-surface: oklch(28% 0.045 155);
+  }
+}

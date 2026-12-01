@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router'
 
 interface AppRoutesProps {
   homeElement: ReactNode
+  analysisElement: ReactNode
 }
 
 function RoutePlaceholder({ title }: { title: string }) {
@@ -13,11 +14,11 @@ function RoutePlaceholder({ title }: { title: string }) {
   )
 }
 
-export function AppRoutes({ homeElement }: AppRoutesProps) {
+export function AppRoutes({ homeElement, analysisElement }: AppRoutesProps) {
   return (
     <Routes>
       <Route path="/" element={homeElement} />
-      <Route path="/analysis/:id" element={<RoutePlaceholder title="Analysis" />} />
+      <Route path="/analysis/:id" element={analysisElement} />
       <Route path="/examples/:slug" element={<RoutePlaceholder title="Example" />} />
       <Route path="/methodology" element={<RoutePlaceholder title="Methodology" />} />
       <Route path="*" element={<RoutePlaceholder title="Not Found" />} />

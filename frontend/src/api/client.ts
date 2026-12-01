@@ -1,4 +1,12 @@
-import type { ErrorDetail, ErrorResponse, HealthResponse } from './types'
+import type {
+  AnalysisAcceptedResponse,
+  AnalysisReportResponse,
+  AnalysisStatusResponse,
+  AnalysisSubmissionRequest,
+  ErrorDetail,
+  ErrorResponse,
+  HealthResponse,
+} from './types'
 
 const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8000'
 
@@ -115,6 +123,19 @@ export function createApiClient(options: ApiClientOptions = {}) {
   return {
     baseUrl,
     getHealth: () => requestJson<HealthResponse>('/api/v1/health'),
+    submitAnalysis: (payload: AnalysisSubmissionRequest) =>
+      requestJson<AnalysisAcceptedResponse>('/api/v1/analyses', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    getAnalysis: (analysisId: string) =>
+      requestJson<AnalysisStatusResponse>(
+        `/api/v1/analyses/${encodeURIComponent(analysisId)}`,
+      ),
+    getReport: (analysisId: string) =>
+      requestJson<AnalysisReportResponse>(
+        `/api/v1/analyses/${encodeURIComponent(analysisId)}/report`,
+      ),
   }
 }
 

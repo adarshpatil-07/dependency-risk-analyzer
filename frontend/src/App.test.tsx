@@ -8,6 +8,9 @@ import { createQueryClient } from './lib/queryClient'
 
 function renderWithProviders(initialEntry = '/') {
   const client = createQueryClient()
+  client.setDefaultOptions({
+    queries: { retry: false, refetchOnWindowFocus: false },
+  })
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[initialEntry]}>
@@ -18,13 +21,18 @@ function renderWithProviders(initialEntry = '/') {
 }
 
 describe('App', () => {
-  it('renders the existing frontend scaffold on /', () => {
+  it('renders the npm lockfile submission dashboard', () => {
     renderWithProviders('/')
 
-    expect(screen.getByRole('heading', { name: 'Get started' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Analyze an npm lockfile' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Choose project files')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Package manifest/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Package lockfile/)).toBeInTheDocument()
   })
 
-  it('renders the not-found route for unknown paths', () => {
+  it('renders a not-found page for unknown paths', () => {
     renderWithProviders('/does-not-exist')
 
     expect(screen.getByRole('heading', { name: 'Not Found' })).toBeInTheDocument()
